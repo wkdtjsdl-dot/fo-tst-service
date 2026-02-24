@@ -1,0 +1,30 @@
+package com.idrsys.ailis.fotst.application.required.external
+
+import com.idrsys.ailis.fotst.application.dto.response.external.SalesExcelConfigResponse
+import com.idrsys.ailis.fotst.application.dto.response.external.SalesIfFieldInfoResponse
+import com.idrsys.ailis.fotst.application.dto.response.inner.SalesCustBasicResponse
+import com.idrsys.ailis.fotst.application.dto.response.inner.SalesCustTstCdResponse
+import com.idrsys.ailis.fotst.application.dto.response.inner.SalesValidateTstMappingResponse
+import kotlinx.coroutines.flow.Flow
+
+interface SalesServicePort {
+    suspend fun getCustList(
+        custCdNm: String? = null,
+        bzoffiCd: String? = null,
+        custCds: List<String>? = null
+    ): List<SalesCustBasicResponse>?
+
+    suspend fun getTstCdByCustTstCd(
+        custCd: String,
+        custTstCd: String
+    ): SalesCustTstCdResponse?
+
+    suspend fun getInterfaceConfig(custCd: String): SalesExcelConfigResponse
+
+    fun getExcelFields(custCd: String): Flow<SalesIfFieldInfoResponse>
+
+    suspend fun validateCustTstMappings(
+        custCd: String,
+        tstCds: List<String>
+    ): SalesValidateTstMappingResponse?
+}
