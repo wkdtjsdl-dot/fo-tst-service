@@ -27,8 +27,8 @@ import java.time.LocalDate
 interface TestItemRepository {
     suspend fun findById(tstCd: String): TestItem?
     fun getItems(searchParam: TestItemSearchParam): Flow<TestItem>
-    suspend fun countSimpleItems(searchParam: TestItemSearchParam): Long
-    suspend fun findSimpleItemsList(searchParam: TestItemSearchParam, pageable: Pageable): List<TestItemSimpleResponse>
+    suspend fun countSimpleItems(searchParam: TestItemSearchParam, lang: String): Long
+    suspend fun findSimpleItemsList(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): List<TestItemSimpleResponse>
     fun autoCompleteItems(searchParam: TestItemAutoCompleteParam): Flow<TestItemSimpleResponse>
     fun findSimpleItemByTstCd(tstCds: List<String>): Flow<TestItemSimpleResponse>
     fun findChargesByTestCd(tstCd: String): Flow<StandardCharge>

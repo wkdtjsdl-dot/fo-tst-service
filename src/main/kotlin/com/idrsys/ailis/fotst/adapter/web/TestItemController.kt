@@ -25,6 +25,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PageableDefault
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
@@ -58,9 +59,9 @@ class TestItemController(
     suspend fun getItemsSimple(
         @ParameterObject @Parameter(hidden = true) searchParam: TestItemSearchParam,
         @PageableDefault(page = 0, size = 15) pageable: Pageable,
-        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+        @RequestHeader("fo-lang", defaultValue = "ko") lang: String,
     ): Page<TestItemSimpleResponse> {
-        return testItemUseCase.getItemsSimplePage(searchParam, pageable)
+        return testItemUseCase.getItemsSimplePage(searchParam, pageable, lang)
     }
 
     @GetMapping("/auto-complete")

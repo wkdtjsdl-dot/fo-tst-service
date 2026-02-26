@@ -43,7 +43,8 @@ data class TestItemResponse(
 
 data class TestItemSimpleResponse(
     val tstCd: String,
-    val tstNm: String
+    val tstNm: String,
+    val insuCd: String? = null
 )
 
 data class TestItemLogsResponse(

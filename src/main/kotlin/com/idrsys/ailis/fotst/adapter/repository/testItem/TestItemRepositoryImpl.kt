@@ -2,6 +2,7 @@ package com.idrsys.ailis.fotst.adapter.repository.testItem
 
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toStandardCharge
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItem
+import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemSimpleResponse
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemSpecimen
 import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemAutoCompleteParam
 import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemSearchParam
@@ -106,23 +107,13 @@ class TestItemRepositoryImpl(
             .asFlow()
     }
 
-    override suspend fun countSimpleItems(searchParam: TestItemSearchParam): Long {
-        var condition: Condition = DSL.trueCondition()
-
-        searchParam.tstLargeCateCd?.takeIf { it.isNotBlank() }?.let {
-            condition = condition.and(BTS_ITEM.TST_LARGE_CATE_CD.eq(it))
-        }
-        searchParam.tstMediumCateCd?.takeIf { it.isNotBlank() }?.let {
-            condition = condition.and(BTS_ITEM.TST_MEDIUM_CATE_CD.eq(it))
-        }
-        searchParam.useYn?.let {
-            condition = condition.and(BTS_ITEM.USE_YN.eq(it))
-        }
+    override suspend fun countSimpleItems(searchParam: TestItemSearchParam, lang: String): Long {
+        val conditions = buildConditions(searchParam, lang)
 
         val countQuery = dslContext
             .selectCount()
             .from(BTS_ITEM)
-            .where(condition)
+            .where(conditions)
 
         var sql = databaseClient.sql(countQuery.sql)
         countQuery.bindValues.forEachIndexed { i, v ->
@@ -137,24 +128,16 @@ class TestItemRepositoryImpl(
 
     override suspend fun findSimpleItemsList(
         searchParam: TestItemSearchParam,
-        pageable: Pageable
+        pageable: Pageable,
+        lang: String
     ): List<TestItemSimpleResponse> {
-        var condition: Condition = DSL.trueCondition()
-
-        searchParam.tstLargeCateCd?.takeIf { it.isNotBlank() }?.let {
-            condition = condition.and(BTS_ITEM.TST_LARGE_CATE_CD.eq(it))
-        }
-        searchParam.tstMediumCateCd?.takeIf { it.isNotBlank() }?.let {
-            condition = condition.and(BTS_ITEM.TST_MEDIUM_CATE_CD.eq(it))
-        }
-        searchParam.useYn?.let {
-            condition = condition.and(BTS_ITEM.USE_YN.eq(it))
-        }
+        val conditions = buildConditions(searchParam, lang)
+        val nameField = if (lang == "en") BTS_ITEM.TST_ENG_NM else BTS_ITEM.TST_NM
 
         val query = dslContext
-            .select(BTS_ITEM.TST_CD, BTS_ITEM.TST_NM)
+            .select(BTS_ITEM.TST_CD, nameField, BTS_ITEM.INSU_CD)
             .from(BTS_ITEM)
-            .where(condition)
+            .where(conditions)
             .orderBy(BTS_ITEM.TST_CD.asc())
             .limit(pageable.pageSize)
             .offset(pageable.offset)
@@ -165,15 +148,25 @@ class TestItemRepositoryImpl(
         }
 
         return sql
-            .map { row, _ ->
-                TestItemSimpleResponse(
-                    tstCd = row.get(BTS_ITEM.TST_CD.name, String::class.java)!!,
-                    tstNm = row.get(BTS_ITEM.TST_NM.name, String::class.java)!!
-                )
-            }
+            .map { row, _ -> row.toTestItemSimpleResponse(nameField.name) }
             .all()
             .collectList()
             .awaitSingleOrNull() ?: emptyList()
+    }
+
+    private fun buildConditions(searchParam: TestItemSearchParam, lang: String): List<Condition> {
+        val conds = mutableListOf<Condition>()
+        searchParam.tstLargeCateCd?.takeIf { it.isNotBlank() }?.let {
+            conds += BTS_ITEM.TST_LARGE_CATE_CD.eq(it)
+        }
+        searchParam.tstMediumCateCd?.takeIf { it.isNotBlank() }?.let {
+            conds += BTS_ITEM.TST_MEDIUM_CATE_CD.eq(it)
+        }
+        searchParam.useYn?.let {
+            conds += BTS_ITEM.USE_YN.eq(it)
+        }
+        conds += if (lang == "en") BTS_ITEM.WEB_ENG_YN.eq(true) else BTS_ITEM.WEB_KOR_YN.eq(true)
+        return conds
     }
 
     override fun autoCompleteItems(searchParam: TestItemAutoCompleteParam): Flow<TestItemSimpleResponse> {

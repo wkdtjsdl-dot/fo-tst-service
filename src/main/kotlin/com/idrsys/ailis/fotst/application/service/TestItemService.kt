@@ -43,10 +43,10 @@ class TestItemService(
         return testItemRepository.getItems(searchParam).map { it.toResponse() }
     }
 
-    override suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable): Page<TestItemSimpleResponse> {
-        val total = testItemRepository.countSimpleItems(searchParam)
+    override suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): Page<TestItemSimpleResponse> {
+        val total = testItemRepository.countSimpleItems(searchParam, lang)
         if (total == 0L) return PageImpl(emptyList(), pageable, 0)
-        val items = testItemRepository.findSimpleItemsList(searchParam, pageable)
+        val items = testItemRepository.findSimpleItemsList(searchParam, pageable, lang)
         return PageImpl(items, pageable, total)
     }
 

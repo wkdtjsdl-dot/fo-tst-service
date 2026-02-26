@@ -19,7 +19,7 @@ import org.springframework.data.domain.Pageable
 interface TestItemUseCase {
     suspend fun getItem(tstCd: String): TestItemResponse
     fun getItems(searchParam: TestItemSearchParam): Flow<TestItemResponse>
-    suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable): Page<TestItemSimpleResponse>
+    suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): Page<TestItemSimpleResponse>
     fun autoCompleteItems(searchParam: TestItemAutoCompleteParam): Flow<TestItemSimpleResponse>
     suspend fun getCurrentStandardChargeByTest(tstCd: String): StandardChargeResponse?
     fun getChargesByTest(tstCd: String): Flow<StandardChargeResponse>
