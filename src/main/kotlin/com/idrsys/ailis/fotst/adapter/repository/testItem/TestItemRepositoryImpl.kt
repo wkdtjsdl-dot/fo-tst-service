@@ -2,7 +2,7 @@ package com.idrsys.ailis.fotst.adapter.repository.testItem
 
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toStandardCharge
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItem
-import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemSimpleResponse
+import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemSimpleInfo
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemSpecimen
 import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemAutoCompleteParam
 import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemSearchParam
@@ -14,6 +14,7 @@ import com.idrsys.ailis.fotst.application.dto.response.TestItemEssentialDocListR
 import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefItemsResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefResponse
+import com.idrsys.ailis.fotst.application.dto.query.TestItemSimpleInfo
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSimpleResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSpecimenListResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSpecimensResponse
@@ -36,10 +37,12 @@ import com.idrsys.ailis.fotst.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARG
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.SelectLimitStep
 import org.jooq.conf.ParamType
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
@@ -126,11 +129,11 @@ class TestItemRepositoryImpl(
             .awaitSingleOrNull() ?: 0L
     }
 
-    override suspend fun findSimpleItemsList(
+    override suspend fun findSimpleItems(
         searchParam: TestItemSearchParam,
         pageable: Pageable,
         lang: String
-    ): List<TestItemSimpleResponse> {
+    ): List<TestItemSimpleInfo> {
         val conditions = buildConditions(searchParam, lang)
         val nameField = if (lang == "en") BTS_ITEM.TST_ENG_NM else BTS_ITEM.TST_NM
 
@@ -139,19 +142,23 @@ class TestItemRepositoryImpl(
             .from(BTS_ITEM)
             .where(conditions)
             .orderBy(BTS_ITEM.TST_CD.asc())
-            .limit(pageable.pageSize)
-            .offset(pageable.offset)
+            .let { applyPaging(it, pageable) }
 
         var sql = databaseClient.sql(query.sql)
-        query.bindValues.forEachIndexed { i, v ->
-            sql = if (v != null) sql.bind(i, v) else sql.bindNull(i, String::class.java)
-        }
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
 
         return sql
-            .map { row, _ -> row.toTestItemSimpleResponse(nameField.name) }
+            .map { row, _ -> row.toTestItemSimpleInfo(nameField.name) }
             .all()
-            .collectList()
-            .awaitSingleOrNull() ?: emptyList()
+            .asFlow()
+            .toList()
+    }
+
+    private fun applyPaging(
+        q: SelectLimitStep<out org.jooq.Record>,
+        pageable: Pageable
+    ): org.jooq.Query {
+        return if (pageable.isUnpaged) q else q.limit(pageable.pageSize).offset(pageable.offset)
     }
 
     private fun buildConditions(searchParam: TestItemSearchParam, lang: String): List<Condition> {

@@ -14,6 +14,7 @@ import com.idrsys.ailis.fotst.application.dto.response.TestItemSimpleResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSpecimenListResponse
 import com.idrsys.ailis.fotst.application.required.repository.testItem.TestItemRepository
 import com.idrsys.ailis.fotst.application.usecase.TestItemUseCase
+import com.idrsys.ailis.fotst.shared.mapper.TestItemMapper
 import com.idrsys.ailis.fotst.domain.model.StandardCharge
 import com.idrsys.ailis.fotst.domain.model.TestGene
 import com.idrsys.ailis.fotst.domain.model.TestItem
@@ -30,7 +31,8 @@ import java.time.LocalDate
 @Service
 @Transactional(readOnly = true)
 class TestItemService(
-    private val testItemRepository: TestItemRepository
+    private val testItemRepository: TestItemRepository,
+    private val testItemMapper: TestItemMapper
 ) : TestItemUseCase {
 
     override suspend fun getItem(tstCd: String): TestItemResponse {
@@ -44,10 +46,15 @@ class TestItemService(
     }
 
     override suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): Page<TestItemSimpleResponse> {
+        // 전체 건수 조회
         val total = testItemRepository.countSimpleItems(searchParam, lang)
         if (total == 0L) return PageImpl(emptyList(), pageable, 0)
-        val items = testItemRepository.findSimpleItemsList(searchParam, pageable, lang)
-        return PageImpl(items, pageable, total)
+
+        // 페이징된 데이터 조회
+        val items = testItemRepository.findSimpleItems(searchParam, pageable, lang)
+
+        // PageImpl 생성 후 반환
+        return PageImpl(items.map(testItemMapper::toSimpleResponse), pageable, total)
     }
 
     override fun autoCompleteItems(searchParam: TestItemAutoCompleteParam): Flow<TestItemSimpleResponse> {

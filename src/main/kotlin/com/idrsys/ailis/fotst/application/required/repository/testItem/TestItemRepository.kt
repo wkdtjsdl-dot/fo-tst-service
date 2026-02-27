@@ -13,6 +13,7 @@ import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefItemsResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemResponse
+import com.idrsys.ailis.fotst.application.dto.query.TestItemSimpleInfo
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSimpleResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSpecimenListResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSpecimensResponse
@@ -28,7 +29,7 @@ interface TestItemRepository {
     suspend fun findById(tstCd: String): TestItem?
     fun getItems(searchParam: TestItemSearchParam): Flow<TestItem>
     suspend fun countSimpleItems(searchParam: TestItemSearchParam, lang: String): Long
-    suspend fun findSimpleItemsList(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): List<TestItemSimpleResponse>
+    suspend fun findSimpleItems(searchParam: TestItemSearchParam, pageable: Pageable = Pageable.unpaged(), lang: String): List<TestItemSimpleInfo>
     fun autoCompleteItems(searchParam: TestItemAutoCompleteParam): Flow<TestItemSimpleResponse>
     fun findSimpleItemByTstCd(tstCds: List<String>): Flow<TestItemSimpleResponse>
     fun findChargesByTestCd(tstCd: String): Flow<StandardCharge>
