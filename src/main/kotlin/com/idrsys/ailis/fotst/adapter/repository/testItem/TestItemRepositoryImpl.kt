@@ -172,6 +172,9 @@ class TestItemRepositoryImpl(
         searchParam.useYn?.let {
             conds += BTS_ITEM.USE_YN.eq(it)
         }
+        searchParam.keyword?.takeIf { it.isNotBlank() }?.let {
+            conds += BTS_ITEM.TST_NM.likeIgnoreCase("%$it%")
+        }
         conds += if (lang == "en") BTS_ITEM.WEB_ENG_YN.eq(true) else BTS_ITEM.WEB_KOR_YN.eq(true)
         return conds
     }
