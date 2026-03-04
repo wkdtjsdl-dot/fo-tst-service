@@ -5,6 +5,7 @@ import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemSearchPar
 import com.idrsys.ailis.fotst.application.dto.request.gene.TestGeneRequest
 import com.idrsys.ailis.fotst.application.dto.request.refItem.TestItemRefRequest
 import com.idrsys.ailis.fotst.application.dto.response.StandardChargeResponse
+import com.idrsys.ailis.fotst.application.dto.response.TestItemFoDetailResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestGeneResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemEssentialDocListResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneResponse
@@ -28,4 +29,5 @@ interface TestItemUseCase {
     fun getGenes(request: TestGeneRequest): Flow<TestGeneResponse>
     fun getGenesByTest(tstCd: String): Flow<TestItemGeneResponse>
     fun getEssentialDocsByTest(tstCd: String): Flow<TestItemEssentialDocListResponse>
+    suspend fun getFoDetail(tstCd: String, lang: String): TestItemFoDetailResponse
 }

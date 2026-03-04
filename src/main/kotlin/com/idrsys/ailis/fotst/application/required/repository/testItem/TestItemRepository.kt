@@ -13,6 +13,7 @@ import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefItemsResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemResponse
+import com.idrsys.ailis.fotst.application.dto.query.TestItemFoDetailInfo
 import com.idrsys.ailis.fotst.application.dto.query.TestItemSimpleInfo
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSimpleResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSpecimenListResponse
@@ -42,4 +43,5 @@ interface TestItemRepository {
     fun getGenes(request: TestGeneRequest): Flow<TestGene>
     fun findGenesByTestCd(tstCd: String): Flow<TestItemGeneResponse>
     fun findEssentialDocsByTstCd(tstCd: String): Flow<TestItemEssentialDocListResponse>
+    suspend fun findFoDetail(tstCd: String, lang: String): TestItemFoDetailInfo?
 }

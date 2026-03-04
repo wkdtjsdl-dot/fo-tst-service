@@ -5,6 +5,7 @@ import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemSearchPar
 import com.idrsys.ailis.fotst.application.dto.request.gene.TestGeneRequest
 import com.idrsys.ailis.fotst.application.dto.request.refItem.TestItemRefRequest
 import com.idrsys.ailis.fotst.application.dto.response.StandardChargeResponse
+import com.idrsys.ailis.fotst.application.dto.response.TestItemFoDetailResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestGeneResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemEssentialDocListResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneResponse
@@ -88,6 +89,27 @@ class TestItemService(
 
     override fun getEssentialDocsByTest(tstCd: String): Flow<TestItemEssentialDocListResponse> {
         return testItemRepository.findEssentialDocsByTstCd(tstCd)
+    }
+
+    override suspend fun getFoDetail(tstCd: String, lang: String): TestItemFoDetailResponse {
+        val info = testItemRepository.findFoDetail(tstCd, lang)
+            ?: throw UserDefinedException("TST_ITEM_NOT_FOUND", "검사종목을 찾을 수 없습니다: $tstCd")
+        return TestItemFoDetailResponse(
+            tstCd = info.tstCd,
+            tstNm = info.tstNm,
+            tstMethodCd = info.tstMethodCd,
+            tstDayweek = info.tstDayweek,
+            tstTatday = info.tstTatday,
+            insuCd = info.insuCd,
+            insuCateNo = info.insuCateNo,
+            clncSgnf = info.clncSgnf,
+            takeQnty = info.takeQnty,
+            strgMethod = info.strgMethod,
+            spcmStbl = info.spcmStbl,
+            caution = info.caution,
+            cntnFileId = info.cntnFileId,
+            cntnNm = info.cntnNm
+        )
     }
 
     private fun TestItem.toResponse() = TestItemResponse(

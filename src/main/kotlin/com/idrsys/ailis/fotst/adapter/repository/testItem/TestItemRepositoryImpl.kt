@@ -2,8 +2,10 @@ package com.idrsys.ailis.fotst.adapter.repository.testItem
 
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toStandardCharge
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItem
+import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemFoDetailInfo
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemSimpleInfo
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemSpecimen
+import com.idrsys.ailis.fotst.application.dto.query.TestItemFoDetailInfo
 import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemAutoCompleteParam
 import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemSearchParam
 import com.idrsys.ailis.fotst.application.dto.request.gene.TestGeneRequest
@@ -24,6 +26,7 @@ import com.idrsys.ailis.fotst.domain.model.TestGene
 import com.idrsys.ailis.fotst.domain.model.TestItem
 import com.idrsys.ailis.fotst.domain.model.TestItemSpecimen
 import com.idrsys.ailis.fotst.generated.jooq.tables.BbsDeptTstItem.BBS_DEPT_TST_ITEM
+import com.idrsys.ailis.fotst.generated.jooq.tables.BbsSpcmCntn.BBS_SPCM_CNTN
 import com.idrsys.ailis.fotst.generated.jooq.tables.BbsGene.BBS_GENE
 import com.idrsys.ailis.fotst.generated.jooq.tables.BbsSpcm.BBS_SPCM
 import com.idrsys.ailis.fotst.generated.jooq.tables.BbsTstRef.BBS_TST_REF
@@ -119,9 +122,7 @@ class TestItemRepositoryImpl(
             .where(conditions)
 
         var sql = databaseClient.sql(countQuery.sql)
-        countQuery.bindValues.forEachIndexed { i, v ->
-            sql = if (v != null) sql.bind(i, v) else sql.bindNull(i, String::class.java)
-        }
+        countQuery.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
 
         return sql
             .map { row, _ -> row.get(0, Long::class.java) ?: 0L }
@@ -506,6 +507,40 @@ class TestItemRepositoryImpl(
             }
             .all()
             .asFlow()
+    }
+
+    override suspend fun findFoDetail(tstCd: String, lang: String): TestItemFoDetailInfo? {
+        val isEn = lang == "en"
+        val tstNmField      = (if (isEn) BTS_ITEM.TST_ENG_NM      else BTS_ITEM.TST_NM).`as`("tst_nm")
+        val clncSgnfField   = (if (isEn) BTS_ITEM.ENG_CLNC_SGNF   else BTS_ITEM.CLNC_SGNF).`as`("clnc_sgnf")
+        val takeQntyField   = (if (isEn) BTS_SPCM.ENG_TAKE_QNTY   else BTS_SPCM.TAKE_QNTY).`as`("take_qnty")
+        val strgMethodField = (if (isEn) BTS_SPCM.ENG_STRG_METHOD  else BTS_SPCM.STRG_METHOD).`as`("strg_method")
+        val spcmStblField   = (if (isEn) BTS_SPCM.ENG_SPCM_STBL   else BTS_SPCM.SPCM_STBL).`as`("spcm_stbl")
+        val cautionField    = (if (isEn) BTS_SPCM.ENG_CAUTION      else BTS_SPCM.CAUTION).`as`("caution")
+        val cntnNmField     = (if (isEn) BBS_SPCM_CNTN.CNTN_ENG_NM else BBS_SPCM_CNTN.CNTN_NM).`as`("cntn_nm")
+
+        val query = dslContext
+            .select(
+                BTS_ITEM.TST_CD, tstNmField,
+                BTS_ITEM.TST_METHOD_CD, BTS_ITEM.TST_DAYWEEK, BTS_ITEM.TST_TATDAY,
+                BTS_ITEM.INSU_CD, BTS_ITEM.INSU_CATE_NO, clncSgnfField,
+                takeQntyField, strgMethodField, spcmStblField, cautionField,
+                BBS_SPCM_CNTN.CNTN_FILE_ID, cntnNmField
+            )
+            .from(BTS_ITEM)
+            .leftJoin(BTS_SPCM).on(BTS_ITEM.TST_CD.eq(BTS_SPCM.TST_CD))
+            .leftJoin(BBS_SPCM_CNTN).on(BTS_SPCM.SPCM_CNTN_CD.eq(BBS_SPCM_CNTN.SPCM_CNTN_CD))
+            .where(BTS_ITEM.TST_CD.eq(tstCd))
+            .orderBy(BTS_SPCM.ESTL_YN.desc().nullsLast(), BTS_SPCM.SORT_ORDER.asc().nullsLast())
+            .limit(1)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTestItemFoDetailInfo() }
+            .one()
+            .awaitSingleOrNull()
     }
 
     override fun findEssentialDocsByTstCd(tstCd: String): Flow<TestItemEssentialDocListResponse> {

@@ -5,6 +5,7 @@ import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemSearchPar
 import com.idrsys.ailis.fotst.application.dto.request.gene.TestGeneRequest
 import com.idrsys.ailis.fotst.application.dto.request.refItem.TestItemRefRequest
 import com.idrsys.ailis.fotst.application.dto.response.StandardChargeResponse
+import com.idrsys.ailis.fotst.application.dto.response.TestItemFoDetailResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestGeneResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemEssentialDocListResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneResponse
@@ -127,4 +128,11 @@ class TestItemController(
     ): Flow<TestItemEssentialDocListResponse> {
         return testItemUseCase.getEssentialDocsByTest(tstCd)
     }
+
+    @GetMapping("/{tstCd}/fo-detail")
+    @Operation(summary = "getFoDetail", description = "검사종목 상세 조회 (fo-ui)")
+    suspend fun getFoDetail(
+        @PathVariable tstCd: String,
+        @RequestHeader("fo-lang", defaultValue = "ko") lang: String
+    ): TestItemFoDetailResponse = testItemUseCase.getFoDetail(tstCd, lang)
 }
