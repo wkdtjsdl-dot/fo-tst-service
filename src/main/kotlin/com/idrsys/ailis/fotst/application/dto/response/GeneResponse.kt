@@ -12,11 +12,8 @@ data class TestGeneResponse(
     val updateDtime: LocalDateTime?,
 )
 
-data class TestItemGeneResponse(
-    val itemGeneId: String,
+data class TestItemGeneSimpleResponse(
     val tstCd: String,
     val geneCd: String,
-    val creator: String,
-    val createDtime: LocalDateTime,
     val geneNm: String?,
 )

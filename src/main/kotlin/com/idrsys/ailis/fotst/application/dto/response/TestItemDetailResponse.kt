@@ -1,6 +1,6 @@
 package com.idrsys.ailis.fotst.application.dto.response
 
-data class TestItemFoDetailResponse(
+data class TestItemDetailResponse(
     val tstCd: String,
     val tstNm: String,
     val tstMethodCd: String?,

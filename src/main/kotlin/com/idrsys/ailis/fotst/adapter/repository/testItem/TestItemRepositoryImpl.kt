@@ -13,7 +13,6 @@ import com.idrsys.ailis.fotst.application.dto.request.refItem.TestItemRefRequest
 import com.idrsys.ailis.fotst.application.dto.response.RefItemSimple
 import com.idrsys.ailis.fotst.application.dto.response.SpecimenSimple
 import com.idrsys.ailis.fotst.application.dto.response.TestItemEssentialDocListResponse
-import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefItemsResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefResponse
 import com.idrsys.ailis.fotst.application.dto.query.TestItemSimpleInfo
@@ -470,39 +469,6 @@ class TestItemRepositoryImpl(
                     createDtime = row.get("create_dtime", LocalDateTime::class.java)!!,
                     updater = row.get("updater", String::class.java)!!,
                     updateDtime = row.get("update_dtime", LocalDateTime::class.java)!!
-                )
-            }
-            .all()
-            .asFlow()
-    }
-
-    override fun findGenesByTestCd(tstCd: String): Flow<TestItemGeneResponse> {
-        val query = dslContext
-            .select(
-                BTS_ITEM_GENE.ITEM_GENE_ID,
-                BTS_ITEM_GENE.TST_CD,
-                BTS_ITEM_GENE.GENE_CD,
-                BTS_ITEM_GENE.CREATOR,
-                BTS_ITEM_GENE.CREATE_DTIME,
-                BBS_GENE.GENE_NM,
-                BBS_GENE.SORT_ORDER
-            )
-            .from(BTS_ITEM_GENE)
-            .join(BBS_GENE).on(BTS_ITEM_GENE.GENE_CD.eq(BBS_GENE.GENE_CD))
-            .where(BTS_ITEM_GENE.TST_CD.eq(tstCd))
-
-        var sql = databaseClient.sql(query.sql)
-        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
-
-        return sql
-            .map { row, _ ->
-                TestItemGeneResponse(
-                    itemGeneId = row.get(BTS_ITEM_GENE.ITEM_GENE_ID.name, String::class.java)!!,
-                    tstCd = row.get(BTS_ITEM_GENE.TST_CD.name, String::class.java)!!,
-                    geneCd = row.get(BTS_ITEM_GENE.GENE_CD.name, String::class.java)!!,
-                    creator = row.get(BTS_ITEM_GENE.CREATOR.name, String::class.java)!!,
-                    createDtime = row.get(BTS_ITEM_GENE.CREATE_DTIME.name, LocalDateTime::class.java)!!,
-                    geneNm = row.get(BBS_GENE.GENE_NM.name, String::class.java)
                 )
             }
             .all()

@@ -1,24 +1,16 @@
 package com.idrsys.ailis.fotst.application.service
 
-import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemAutoCompleteParam
-import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemSearchParam
 import com.idrsys.ailis.fotst.application.dto.request.gene.TestGeneRequest
 import com.idrsys.ailis.fotst.application.dto.request.refItem.TestItemRefRequest
-import com.idrsys.ailis.fotst.application.dto.response.StandardChargeResponse
-import com.idrsys.ailis.fotst.application.dto.response.TestItemFoDetailResponse
-import com.idrsys.ailis.fotst.application.dto.response.TestGeneResponse
-import com.idrsys.ailis.fotst.application.dto.response.TestItemEssentialDocListResponse
-import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneResponse
-import com.idrsys.ailis.fotst.application.dto.response.TestItemRefResponse
-import com.idrsys.ailis.fotst.application.dto.response.TestItemResponse
-import com.idrsys.ailis.fotst.application.dto.response.TestItemSimpleResponse
-import com.idrsys.ailis.fotst.application.dto.response.TestItemSpecimenListResponse
+import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemAutoCompleteParam
+import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemSearchParam
+import com.idrsys.ailis.fotst.application.dto.response.*
 import com.idrsys.ailis.fotst.application.required.repository.testItem.TestItemRepository
 import com.idrsys.ailis.fotst.application.usecase.TestItemUseCase
-import com.idrsys.ailis.fotst.shared.mapper.TestItemMapper
 import com.idrsys.ailis.fotst.domain.model.StandardCharge
 import com.idrsys.ailis.fotst.domain.model.TestGene
 import com.idrsys.ailis.fotst.domain.model.TestItem
+import com.idrsys.ailis.fotst.shared.mapper.TestItemMapper
 import com.idrsys.web.exception.UserDefinedException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -47,14 +39,9 @@ class TestItemService(
     }
 
     override suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): Page<TestItemSimpleResponse> {
-        // 전체 건수 조회
         val total = testItemRepository.countSimpleItems(searchParam, lang)
         if (total == 0L) return PageImpl(emptyList(), pageable, 0)
-
-        // 페이징된 데이터 조회
         val items = testItemRepository.findSimpleItems(searchParam, pageable, lang)
-
-        // PageImpl 생성 후 반환
         return PageImpl(items.map(testItemMapper::toSimpleResponse), pageable, total)
     }
 
@@ -83,33 +70,14 @@ class TestItemService(
         return testItemRepository.getGenes(request).map { it.toResponse() }
     }
 
-    override fun getGenesByTest(tstCd: String): Flow<TestItemGeneResponse> {
-        return testItemRepository.findGenesByTestCd(tstCd)
-    }
-
     override fun getEssentialDocsByTest(tstCd: String): Flow<TestItemEssentialDocListResponse> {
         return testItemRepository.findEssentialDocsByTstCd(tstCd)
     }
 
-    override suspend fun getFoDetail(tstCd: String, lang: String): TestItemFoDetailResponse {
+    override suspend fun getTestItemDetail(tstCd: String, lang: String): TestItemDetailResponse {
         val info = testItemRepository.findFoDetail(tstCd, lang)
             ?: throw UserDefinedException("TST_ITEM_NOT_FOUND", "검사종목을 찾을 수 없습니다: $tstCd")
-        return TestItemFoDetailResponse(
-            tstCd = info.tstCd,
-            tstNm = info.tstNm,
-            tstMethodCd = info.tstMethodCd,
-            tstDayweek = info.tstDayweek,
-            tstTatday = info.tstTatday,
-            insuCd = info.insuCd,
-            insuCateNo = info.insuCateNo,
-            clncSgnf = info.clncSgnf,
-            takeQnty = info.takeQnty,
-            strgMethod = info.strgMethod,
-            spcmStbl = info.spcmStbl,
-            caution = info.caution,
-            cntnFileId = info.cntnFileId,
-            cntnNm = info.cntnNm
-        )
+        return testItemMapper.toDetailResponse(info)
     }
 
     private fun TestItem.toResponse() = TestItemResponse(
