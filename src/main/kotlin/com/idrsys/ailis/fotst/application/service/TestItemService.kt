@@ -74,6 +74,10 @@ class TestItemService(
         return testItemRepository.findEssentialDocsByTstCd(tstCd)
     }
 
+    override fun getFoEssentialDocsByTest(tstCd: String): Flow<TestItemEssentialDocFoResponse> {
+        return testItemRepository.findFoEssentialDocsByTstCd(tstCd)
+    }
+
     override suspend fun getTestItemDetail(tstCd: String, lang: String): TestItemDetailResponse {
         val info = testItemRepository.findFoDetail(tstCd, lang)
             ?: throw UserDefinedException("TST_ITEM_NOT_FOUND", "검사종목을 찾을 수 없습니다: $tstCd")

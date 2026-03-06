@@ -28,3 +28,12 @@ data class TestItemEssentialDocDetailResponse(
     val docFileId: String,
     val docEngFileId: String
 )
+
+data class TestItemEssentialDocFoResponse(
+    val itemEstlDocId: String,
+    val docCd: String,
+    val docNm: String,
+    val docEngNm: String?,
+    val docFileId: String?,
+    val docEngFileId: String?
+)

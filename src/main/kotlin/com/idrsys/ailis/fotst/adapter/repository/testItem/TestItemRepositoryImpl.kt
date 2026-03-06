@@ -12,6 +12,7 @@ import com.idrsys.ailis.fotst.application.dto.request.gene.TestGeneRequest
 import com.idrsys.ailis.fotst.application.dto.request.refItem.TestItemRefRequest
 import com.idrsys.ailis.fotst.application.dto.response.RefItemSimple
 import com.idrsys.ailis.fotst.application.dto.response.SpecimenSimple
+import com.idrsys.ailis.fotst.application.dto.response.TestItemEssentialDocFoResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemEssentialDocListResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefItemsResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemRefResponse
@@ -533,6 +534,38 @@ class TestItemRepositoryImpl(
                     docCd = row.get(BTS_ITEM_ESTL_DOC.DOC_CD.name, String::class.java)!!,
                     docDivCd = row.get(BBS_TST_REQ_DOC.DOC_DIV_CD.name, String::class.java)!!,
                     docNm = row.get(BBS_TST_REQ_DOC.DOC_NM.name, String::class.java)!!
+                )
+            }
+            .all()
+            .asFlow()
+    }
+
+    override fun findFoEssentialDocsByTstCd(tstCd: String): Flow<TestItemEssentialDocFoResponse> {
+        val query = dslContext
+            .select(
+                BTS_ITEM_ESTL_DOC.ITEM_ESTL_DOC_ID,
+                BTS_ITEM_ESTL_DOC.DOC_CD,
+                BBS_TST_REQ_DOC.DOC_NM,
+                BBS_TST_REQ_DOC.DOC_ENG_NM,
+                BBS_TST_REQ_DOC.DOC_FILE_ID,
+                BBS_TST_REQ_DOC.DOC_ENG_FILE_ID
+            )
+            .from(BTS_ITEM_ESTL_DOC)
+            .join(BBS_TST_REQ_DOC).on(BTS_ITEM_ESTL_DOC.DOC_CD.eq(BBS_TST_REQ_DOC.DOC_CD))
+            .where(BTS_ITEM_ESTL_DOC.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ ->
+                TestItemEssentialDocFoResponse(
+                    itemEstlDocId = row.get(BTS_ITEM_ESTL_DOC.ITEM_ESTL_DOC_ID.name, String::class.java)!!,
+                    docCd = row.get(BTS_ITEM_ESTL_DOC.DOC_CD.name, String::class.java)!!,
+                    docNm = row.get(BBS_TST_REQ_DOC.DOC_NM.name, String::class.java)!!,
+                    docEngNm = row.get(BBS_TST_REQ_DOC.DOC_ENG_NM.name, String::class.java),
+                    docFileId = row.get(BBS_TST_REQ_DOC.DOC_FILE_ID.name, String::class.java),
+                    docEngFileId = row.get(BBS_TST_REQ_DOC.DOC_ENG_FILE_ID.name, String::class.java)
                 )
             }
             .all()

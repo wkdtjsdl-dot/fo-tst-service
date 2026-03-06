@@ -31,5 +31,6 @@ interface TestItemRepository {
     suspend fun findRefItemsByTstCds(tstCds: List<String>): Flow<TestItemRefItemsResponse>
     fun getGenes(request: TestGeneRequest): Flow<TestGene>
     fun findEssentialDocsByTstCd(tstCd: String): Flow<TestItemEssentialDocListResponse>
+    fun findFoEssentialDocsByTstCd(tstCd: String): Flow<TestItemEssentialDocFoResponse>
     suspend fun findFoDetail(tstCd: String, lang: String): TestItemFoDetailInfo?
 }

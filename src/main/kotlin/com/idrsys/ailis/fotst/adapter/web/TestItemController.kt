@@ -107,6 +107,12 @@ class TestItemController(
         return testItemUseCase.getEssentialDocsByTest(tstCd)
     }
 
+    @GetMapping("/{tstCd}/fo-essential-docs")
+    @Operation(summary = "getFoEssentialDocsByTest", description = "검사종목 필수서류 목록 조회 (fo-ui)")
+    fun getFoEssentialDocsByTest(
+        @PathVariable tstCd: String
+    ): Flow<TestItemEssentialDocFoResponse> = testItemUseCase.getFoEssentialDocsByTest(tstCd)
+
     @GetMapping("/{tstCd}/fo-detail")
     @Operation(summary = "getTestItemDetail", description = "검사종목 상세 조회 (fo-ui)")
     suspend fun getTestItemDetail(
