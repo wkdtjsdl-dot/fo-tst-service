@@ -17,3 +17,5 @@ data class TestItemGeneSimpleResponse(
     val geneCd: String,
     val geneNm: String?,
 )
+
+data class FoGeneSimpleResponse(val geneCd: String, val geneNm: String?)
