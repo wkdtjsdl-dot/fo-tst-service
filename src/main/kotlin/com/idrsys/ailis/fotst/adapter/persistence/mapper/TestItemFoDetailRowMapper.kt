@@ -16,6 +16,8 @@ internal fun Row.toTestItemFoDetailInfo(): TestItemFoDetailInfo = TestItemFoDeta
     strgMethod = get("strg_method", String::class.java),
     spcmStbl = get("spcm_stbl", String::class.java),
     caution = get("caution", String::class.java),
+    specimenInfo = get("specimen_info", String::class.java),
+    stndPrice = get("stnd_price", Double::class.java),
     cntnFileId = get("cntn_file_id", String::class.java),
     cntnNm = get("cntn_nm", String::class.java)
 )

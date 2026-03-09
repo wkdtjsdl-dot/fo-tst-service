@@ -13,6 +13,8 @@ data class TestItemDetailResponse(
     val strgMethod: String?,
     val spcmStbl: String?,
     val caution: String?,
+    val specimenInfo: String?,
+    val stndPrice: Double?,
     val cntnFileId: String?,
     val cntnNm: String?
 )

@@ -478,13 +478,24 @@ class TestItemRepositoryImpl(
 
     override suspend fun findFoDetail(tstCd: String, lang: String): TestItemFoDetailInfo? {
         val isEn = lang == "en"
-        val tstNmField      = (if (isEn) BTS_ITEM.TST_ENG_NM      else BTS_ITEM.TST_NM).`as`("tst_nm")
-        val clncSgnfField   = (if (isEn) BTS_ITEM.ENG_CLNC_SGNF   else BTS_ITEM.CLNC_SGNF).`as`("clnc_sgnf")
-        val takeQntyField   = (if (isEn) BTS_SPCM.ENG_TAKE_QNTY   else BTS_SPCM.TAKE_QNTY).`as`("take_qnty")
-        val strgMethodField = (if (isEn) BTS_SPCM.ENG_STRG_METHOD  else BTS_SPCM.STRG_METHOD).`as`("strg_method")
-        val spcmStblField   = (if (isEn) BTS_SPCM.ENG_SPCM_STBL   else BTS_SPCM.SPCM_STBL).`as`("spcm_stbl")
-        val cautionField    = (if (isEn) BTS_SPCM.ENG_CAUTION      else BTS_SPCM.CAUTION).`as`("caution")
-        val cntnNmField     = (if (isEn) BBS_SPCM_CNTN.CNTN_ENG_NM else BBS_SPCM_CNTN.CNTN_NM).`as`("cntn_nm")
+        val tstNmField        = (if (isEn) BTS_ITEM.TST_ENG_NM      else BTS_ITEM.TST_NM).`as`("tst_nm")
+        val clncSgnfField     = (if (isEn) BTS_ITEM.ENG_CLNC_SGNF   else BTS_ITEM.CLNC_SGNF).`as`("clnc_sgnf")
+        val cautionField      = (if (isEn) BTS_ITEM.TST_ENG_DESC     else BTS_ITEM.TST_DESC).`as`("caution")
+        val takeQntyField     = (if (isEn) BTS_SPCM.ENG_TAKE_QNTY   else BTS_SPCM.TAKE_QNTY).`as`("take_qnty")
+        val strgMethodField   = (if (isEn) BTS_SPCM.ENG_STRG_METHOD  else BTS_SPCM.STRG_METHOD).`as`("strg_method")
+        val spcmStblField     = (if (isEn) BTS_SPCM.ENG_SPCM_STBL   else BTS_SPCM.SPCM_STBL).`as`("spcm_stbl")
+        val specimenInfoField = (if (isEn) BTS_SPCM.ENG_DESC         else BTS_SPCM.SPCM_DESC).`as`("specimen_info")
+        val cntnNmField       = (if (isEn) BBS_SPCM_CNTN.CNTN_ENG_NM else BBS_SPCM_CNTN.CNTN_NM).`as`("cntn_nm")
+
+        val stndPriceSubquery = dslContext
+            .select(DSL.max(BTS_STND_CHARGE.STND_PRICE))
+            .from(BTS_STND_CHARGE)
+            .where(
+                BTS_STND_CHARGE.TST_CD.eq(BTS_ITEM.TST_CD)
+                    .and(BTS_STND_CHARGE.APPLY_START_DT.le(DSL.currentLocalDate()))
+                    .and(BTS_STND_CHARGE.APPLY_END_DT.ge(DSL.currentLocalDate()))
+            )
+            .asField<Double>("stnd_price")
 
         val query = dslContext
             .select(
@@ -492,6 +503,7 @@ class TestItemRepositoryImpl(
                 BTS_ITEM.TST_METHOD_CD, BTS_ITEM.TST_DAYWEEK, BTS_ITEM.TST_TATDAY,
                 BTS_ITEM.INSU_CD, BTS_ITEM.INSU_CATE_NO, clncSgnfField,
                 takeQntyField, strgMethodField, spcmStblField, cautionField,
+                specimenInfoField, stndPriceSubquery,
                 BBS_SPCM_CNTN.CNTN_FILE_ID, cntnNmField
             )
             .from(BTS_ITEM)
