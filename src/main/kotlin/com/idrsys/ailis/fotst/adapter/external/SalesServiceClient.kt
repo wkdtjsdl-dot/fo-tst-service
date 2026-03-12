@@ -4,6 +4,8 @@ import com.idrsys.ailis.fotst.application.dto.response.external.SalesExcelConfig
 import com.idrsys.ailis.fotst.application.dto.response.external.SalesIfFieldInfoResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.SalesCustBasicResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.SalesCustTstCdResponse
+import com.idrsys.ailis.fotst.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
+import com.idrsys.ailis.fotst.application.dto.response.inner.SalesPicResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.SalesValidateTstMappingResponse
 import com.idrsys.ailis.fotst.application.required.external.SalesServicePort
 import com.idrsys.ailis.fotst.infrastructure.config.AppConfig
@@ -47,6 +49,66 @@ class SalesServiceClient(
                 }
                 .retrieve()
                 .awaitBody<List<SalesCustBasicResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getSalsPicList(
+        empUserId: String?,
+        empUserIds: List<String>?,
+        custCds: List<String>?
+    ): List<SalesPicResponse>? {
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/custs/sals-pics")
+                    empUserId?.let { builder.queryParam("empUserId", it) }
+                    empUserIds?.takeIf { it.isNotEmpty() }?.forEach { id ->
+                        builder.queryParam("empUserIds", id)
+                    }
+                    custCds?.takeIf { it.isNotEmpty() }?.forEach { custCd ->
+                        builder.queryParam("custCds", custCd)
+                    }
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesPicResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getSalsPicAutoCompleteList(
+        empUserIdNm: String?,
+    ): List<SalesPicResponse>? {
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/custs/sals-pics/auto-complete")
+                    empUserIdNm?.let { builder.queryParam("empUserIdNm", it) }
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesPicResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getDirectAcctAutoCompleteList(
+        directAcctCdNm: String?
+    ): List<SalesDirectAcctAutoCompleteResponse>? {
+        if (directAcctCdNm.isNullOrBlank()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder.path("/api/inner/custs/autoComplete/directAcctCdNm")
+                        .queryParam("directAcctCdNm", directAcctCdNm)
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesDirectAcctAutoCompleteResponse>>()
         } catch (ex: Exception) {
             null
         }

@@ -1,7 +1,10 @@
 package com.idrsys.ailis.fotst.adapter.external
 
+import com.idrsys.ailis.fotst.application.dto.response.inner.AttachedFileGroupResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.BaseAttachedFileResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.BaseDepartmentResponse
+import com.idrsys.ailis.fotst.application.dto.response.inner.BaseUserAutoCompleteResponse
+import com.idrsys.ailis.fotst.application.dto.response.inner.BaseUserResponse
 import com.idrsys.ailis.fotst.application.required.external.BaseServicePort
 import com.idrsys.ailis.fotst.infrastructure.config.AppConfig
 import kotlinx.coroutines.reactor.awaitSingle
@@ -24,6 +27,67 @@ class BaseServiceClient(
         val serviceEndpoint = appConfig.services.find { it.name == "fo-base-service" }?.endPoint
             ?: throw IllegalStateException("fo-base-service endpoint not found in configuration")
         client = webClientBuilder.baseUrl(serviceEndpoint).build()
+    }
+
+    override suspend fun getUser(userId: String?): BaseUserResponse? {
+        return try {
+            client.get()
+                .uri("/api/inner/users/{userId}", userId)
+                .retrieve()
+                .awaitBody<BaseUserResponse>()
+        } catch (ex: WebClientResponseException.NotFound) {
+            null
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getUserAutoCompleteList(creatorNm: String?): List<BaseUserAutoCompleteResponse>? {
+        if (creatorNm.isNullOrBlank()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder.path("/api/inner/users/autoComplete")
+                        .queryParam("userIdNm", creatorNm)
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<List<BaseUserAutoCompleteResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getDepartmentsByIds(deptCds: List<String>): List<BaseDepartmentResponse>? {
+        if (deptCds.isEmpty()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder.path("/api/inner/departments/byDeptCds")
+                        .queryParam("deptCds", deptCds.joinToString(","))
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<List<BaseDepartmentResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getAttachedFilesByGroupList(groupList: List<String>): List<AttachedFileGroupResponse>? {
+        if (groupList.isEmpty()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder.path("/api/inner/attachments/group-list")
+                        .queryParam("groupList", groupList.joinToString(","))
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<List<AttachedFileGroupResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
     }
 
     override suspend fun findDepartmentById(departmentId: String?): BaseDepartmentResponse? {
