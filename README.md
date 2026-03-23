@@ -125,3 +125,15 @@ Local `application.yml` only contains:
 - **Config Service**: Configuration management
 - **API Gateway**: Request routing and authentication
 - **TST Service**: Backend test service integration
+
+
+
+# 답변
+fo-gateway의 SalesServiceClient.findByUsername()를 구현하려면 sales-service의 API 엔드포인트가 필요합니다. bo-gateway는 GET /api/inner/admin/authinfo?username={id} 를 base-service에 호출하는 패턴인데, fo-gateway에서 호출할 sales-service 엔드포인트 경로를 알고 있나요? (아니면 sales-service 프로젝트도 ailis  
+폴더에 있나요?)
+
+❯ sales-service   를 쓰는게 아니라 fo-sales-service 에 구현해야되 .     엔드포인트는 Restful 하게 너 만들어봐 . 비슷하게
+
+fo-ui LoginDlg에서 HTTP 호출 방식과 에러 처리 범위를 어떻게 할까요?
+- > bo-ui에서 axios 로 진행하지않나 ? 동일하게 구현하려하는데                                                                                                                                                                                          
+             

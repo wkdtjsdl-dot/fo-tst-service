@@ -7,7 +7,8 @@ data class TestItemSearchParam(
     val tstLargeCateCd: String?,
     val tstMediumCateCd: String?,
     val useYn: Boolean?,
-    val keyword: String?
+    val keyword: String?,
+    val allowedTstCds: List<String>? = null
 )
 
 data class TestItemAutoCompleteParam(

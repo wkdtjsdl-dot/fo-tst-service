@@ -1,21 +1,18 @@
 package com.idrsys.ailis.fotst.shared.vo
 
-import com.idrsys.ailis.fotst.domain.enums.UserStatEnum
 import com.idrsys.web.resolver.dto.JwtAuthenticationUser
 import io.jsonwebtoken.Claims
 
 data class AuthenticationAdmin(
-    val adminId: String = "",
-    val email: String? = null,
-    val userStat: UserStatEnum = UserStatEnum.ES_CW,
+    val userId: String = "",
+    val custCd: String = "",
     val roleCodes: List<String> = emptyList(),
     val authorities: List<String> = emptyList(),
 ) : JwtAuthenticationUser {
     override fun jwtAuthenticationUserByJwtClaims(claims: Claims): JwtAuthenticationUser =
         this.copy(
-            adminId = claims["adminId"].toString(),
-            email = claims["email"].toString(),
-            userStat = UserStatEnum.valueOf(claims["userStat"]?.toString() ?: UserStatEnum.ES_BT.name),
+            userId = claims["userId"]?.toString() ?: "",
+            custCd = claims["custCd"]?.toString() ?: "",
             roleCodes = claims["roleCodes"]?.toString()?.split(",") ?: emptyList(),
             authorities = claims["authorities"]?.toString()?.split(",") ?: emptyList()
         )

@@ -1,6 +1,7 @@
 package com.idrsys.ailis.fotst.application.service
 
 import com.idrsys.ailis.fotst.application.dto.query.ExcelReqInfoRowInfo
+import com.idrsys.ailis.fotst.application.dto.request.excelReqInfo.ExcelReqInfoBatchCommand
 import com.idrsys.ailis.fotst.application.dto.request.excelReqInfo.ExcelReqInfoRegisterCommand
 import com.idrsys.ailis.fotst.application.dto.request.excelReqInfo.ExcelReqInfoSearchParam
 import com.idrsys.ailis.fotst.application.dto.request.tstRequest.RefItemSaveCommand
@@ -13,10 +14,12 @@ import com.idrsys.ailis.fotst.application.required.external.BaseServicePort
 import com.idrsys.ailis.fotst.application.required.external.SalesServicePort
 import com.idrsys.ailis.fotst.application.required.repository.excelReqInfo.ExcelInfoRepository
 import com.idrsys.ailis.fotst.application.required.repository.excelReqInfo.ExcelReqInfoCustomRepository
+import com.idrsys.ailis.fotst.application.required.repository.excelReqInfo.ExcelReqInfoRepository
 import com.idrsys.ailis.fotst.application.required.repository.reqNoMst.ReqNoMstRepository
 import com.idrsys.ailis.fotst.application.required.repository.spcm.SpcmCustomRepository
 import com.idrsys.ailis.fotst.application.usecase.ExcelReqInfoUseCase
 import com.idrsys.ailis.fotst.application.usecase.TstRequestUseCase
+import com.idrsys.ailis.fotst.domain.model.ExcelReqInfo
 import com.idrsys.ailis.fotst.shared.mapper.ExcelInfoMapper
 import com.idrsys.web.exception.UserDefinedException
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +30,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
@@ -34,6 +38,7 @@ import java.time.format.DateTimeParseException
 @Transactional(readOnly = true)
 class ExcelReqInfoService(
     private val excelReqInfoCustomRepository: ExcelReqInfoCustomRepository,
+    private val excelReqInfoRepository: ExcelReqInfoRepository,
     private val excelInfoMapper: ExcelInfoMapper,
     private val reqNoMstRepository: ReqNoMstRepository,
     private val salesServicePort: SalesServicePort,
@@ -47,13 +52,44 @@ class ExcelReqInfoService(
         return PageImpl(emptyList(), pageable, 0)
     }
 
-    override fun getFilesByCustCd(custCd: String): Flow<ExcelInfoResponse> {
-        return excelReqInfoCustomRepository.findFilesByCustCd(custCd)
+    override fun getFilesByCustCd(custCd: String, reqCreateYn: Boolean?, fromDt: LocalDate?, toDt: LocalDate?): Flow<ExcelInfoResponse> {
+        return excelReqInfoCustomRepository.findFilesByCustCd(custCd, reqCreateYn, fromDt, toDt)
             .map { excelInfoMapper.toResponse(it) }
     }
 
     override suspend fun getRowsByExcelInfoId(excelInfoId: String): List<ExcelReqInfoRowInfo> {
         return excelReqInfoCustomRepository.findRowsByExcelInfoId(excelInfoId)
+    }
+
+    @Transactional
+    override suspend fun batchSave(command: ExcelReqInfoBatchCommand, userId: String): List<ExcelReqInfoRowInfo> {
+        val now = LocalDateTime.now()
+
+        for (rowCommand in command.rows) {
+            val tstReqDt = rowCommand.tstReqDt ?: LocalDate.now()
+            val payloadJson = ExcelReqInfo.createPayload(rowCommand.payload)
+
+            val existing = excelReqInfoRepository.findByExcelInfoIdAndRowNo(command.excelInfoId, rowCommand.rowNo)
+            if (existing != null) {
+                existing.updateBatchInfo(tstReqDt, payloadJson, userId)
+                excelReqInfoRepository.save(existing)
+            } else {
+                val newRow = ExcelReqInfo(
+                    excelInfoId = command.excelInfoId,
+                    tstReqDt = tstReqDt,
+                    rowNo = rowCommand.rowNo,
+                    procStatCd = "VALID_OK",
+                    payload = payloadJson,
+                    creator = userId,
+                    createDtime = now,
+                    updater = userId,
+                    updateDtime = now
+                )
+                excelReqInfoRepository.save(newRow)
+            }
+        }
+
+        return excelReqInfoCustomRepository.findRowsByExcelInfoId(command.excelInfoId)
     }
 
     @Transactional

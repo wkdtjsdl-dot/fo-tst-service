@@ -48,8 +48,21 @@ class TestItemController(
         @ParameterObject @Parameter(hidden = true) searchParam: TestItemSearchParam,
         @PageableDefault(page = 0, size = 15) pageable: Pageable,
         @RequestHeader("fo-lang", defaultValue = "ko") lang: String,
+        @RequestHeader("X-Frgn-Acct-Yn", defaultValue = "false") frgnAcctYn: Boolean,
     ): Page<TestItemSimpleResponse> {
-        return testItemUseCase.getItemsSimplePage(searchParam, pageable, lang)
+        return testItemUseCase.getItemsSimplePage(searchParam, pageable, lang, frgnAcctYn)
+    }
+
+    @GetMapping("/cust-poss-simple")
+    @Operation(summary = "getCustPossSimple", description = "고객별 허용 검사목록 간략 조회")
+    suspend fun getCustPossSimple(
+        @ParameterObject @Parameter(hidden = true) searchParam: TestItemSearchParam,
+        @PageableDefault(page = 0, size = 15) pageable: Pageable,
+        @RequestHeader("fo-lang", defaultValue = "ko") lang: String,
+        @RequestHeader("X-Auth-CustCd") custCd: String,
+        @RequestHeader("X-Frgn-Acct-Yn", defaultValue = "false") frgnAcctYn: Boolean,
+    ): Page<TestItemSimpleResponse> {
+        return testItemUseCase.getItemsSimplePageForCust(searchParam, pageable, lang, custCd, frgnAcctYn)
     }
 
     @GetMapping("/auto-complete")
@@ -83,7 +96,6 @@ class TestItemController(
     @Operation(summary = "getSpecimensByTest", description = "검사종목 검체 목록 조회")
     fun getSpecimensByTest(
         @PathVariable tstCd: String,
-        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): Flow<TestItemSpecimenListResponse> {
         return testItemUseCase.getSpecimensByTest(tstCd)
     }
@@ -93,9 +105,9 @@ class TestItemController(
     fun getRefItemsByTstCd(
         @PathVariable tstCd: String,
         @ParameterObject @Parameter(hidden = true) searchParam: TestItemRefRequest,
-        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+        @RequestHeader("fo-lang", defaultValue = "ko") lang: String,
     ): Flow<TestItemRefResponse> {
-        return testItemUseCase.getRefItemsByTstCd(searchParam)
+        return testItemUseCase.getRefItemsByTstCd(searchParam, lang)
     }
 
     @GetMapping("/{tstCd}/essential-docs")

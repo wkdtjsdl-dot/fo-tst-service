@@ -66,7 +66,7 @@ class PatientController(
         @RequestBody command: PatientUpdateCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): String {
-        return patientUseCase.updatePatient(patientId, command, auth.adminId)
+        return patientUseCase.updatePatient(patientId, command, auth.userId)
     }
 
     @PatchMapping("/file-group/{patientId}")
@@ -76,7 +76,7 @@ class PatientController(
         @RequestBody command: PatientFileGroupUpdateCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): PatientFileGroupUpdateResponse {
-        val updatedPatientId = patientUseCase.updatePatientFileGroup(patientId, command.fileGroupId, auth.adminId)
+        val updatedPatientId = patientUseCase.updatePatientFileGroup(patientId, command.fileGroupId, auth.userId)
         return PatientFileGroupUpdateResponse(updatedPatientId)
     }
 

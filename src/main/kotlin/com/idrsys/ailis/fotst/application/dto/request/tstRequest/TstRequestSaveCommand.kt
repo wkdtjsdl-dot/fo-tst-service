@@ -56,7 +56,10 @@ data class TstRequestSaveCommand(
 data class TstItemSaveCommand(
     @field:NotBlank
     val tstCd: String,
-    val spcmCd: String? = null
+    val spcmCd: String? = null,
+    val awbCom: String? = null,
+    val awbNo: String? = null,
+    val tstReqStatCd: String? = null,
 )
 
 data class SpcmSaveCommand(

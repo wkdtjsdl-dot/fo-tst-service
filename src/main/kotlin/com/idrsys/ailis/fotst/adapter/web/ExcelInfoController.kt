@@ -51,7 +51,7 @@ class ExcelInfoController(
         @RequestBody command: ExcelProcessUploadCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): ExcelProcessUploadResponse {
-        return excelInfoUseCase.processUpload(command, auth.adminId)
+        return excelInfoUseCase.processUpload(command, auth.userId)
     }
 
     @PostMapping("/delete")

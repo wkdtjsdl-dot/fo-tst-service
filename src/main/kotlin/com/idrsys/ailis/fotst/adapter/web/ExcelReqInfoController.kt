@@ -1,6 +1,7 @@
 package com.idrsys.ailis.fotst.adapter.web
 
 import com.idrsys.ailis.fotst.application.dto.query.ExcelReqInfoRowInfo
+import com.idrsys.ailis.fotst.application.dto.request.excelReqInfo.ExcelReqInfoBatchCommand
 import com.idrsys.ailis.fotst.application.dto.request.excelReqInfo.ExcelReqInfoRegisterCommand
 import com.idrsys.ailis.fotst.application.dto.request.excelReqInfo.ExcelReqInfoSearchParam
 import com.idrsys.ailis.fotst.application.dto.response.ExcelInfoResponse
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.time.LocalDate
 
 @RestController
 @RequestMapping("/api/req/rbs/excel-req-info")
@@ -44,9 +46,12 @@ class ExcelReqInfoController(
     @GetMapping("/files")
     @Operation(summary = "getFilesByCustCd", description = "고객코드로 파일 목록 조회")
     fun getFilesByCustCd(
-        @RequestParam custCd: String
+        @RequestParam custCd: String,
+        @RequestParam(required = false) reqCreateYn: Boolean?,
+        @RequestParam(required = false) fromDt: LocalDate?,
+        @RequestParam(required = false) toDt: LocalDate?
     ): Flow<ExcelInfoResponse> {
-        return excelReqInfoUseCase.getFilesByCustCd(custCd)
+        return excelReqInfoUseCase.getFilesByCustCd(custCd, reqCreateYn, fromDt, toDt)
     }
 
     @GetMapping("/file/{excelInfoId}")
@@ -57,12 +62,21 @@ class ExcelReqInfoController(
         return excelReqInfoUseCase.getRowsByExcelInfoId(excelInfoId)
     }
 
+    @PostMapping("/batch")
+    @Operation(summary = "batchSave", description = "엑셀 행 일괄 저장 (staging)")
+    suspend fun batchSave(
+        @RequestBody command: ExcelReqInfoBatchCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ): List<ExcelReqInfoRowInfo> {
+        return excelReqInfoUseCase.batchSave(command, auth.userId)
+    }
+
     @PostMapping("/register")
     @Operation(summary = "registerExcelRequest", description = "엑셀 의뢰 등록 (확정)")
     suspend fun registerExcelRequest(
         @Valid @RequestBody command: ExcelReqInfoRegisterCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): TstRequestSaveResponse {
-        return excelReqInfoUseCase.registerExcelRequest(command, auth.adminId)
+        return excelReqInfoUseCase.registerExcelRequest(command, auth.userId)
     }
 }
