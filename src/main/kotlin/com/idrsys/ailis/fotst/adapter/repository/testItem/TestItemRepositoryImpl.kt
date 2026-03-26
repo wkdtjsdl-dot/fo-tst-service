@@ -502,13 +502,15 @@ class TestItemRepositoryImpl(
         val cntnNmField       = (if (isEn) BBS_SPCM_CNTN.CNTN_ENG_NM else BBS_SPCM_CNTN.CNTN_NM).`as`("cntn_nm")
 
         val stndPriceSubquery = dslContext
-            .select(DSL.max(BTS_STND_CHARGE.STND_PRICE))
+            .select(DSL.coalesce(BTS_STND_CHARGE.STND_PRICE, DSL.`val`(0.0)))
             .from(BTS_STND_CHARGE)
             .where(
                 BTS_STND_CHARGE.TST_CD.eq(BTS_ITEM.TST_CD)
                     .and(BTS_STND_CHARGE.APPLY_START_DT.le(DSL.currentLocalDate()))
                     .and(BTS_STND_CHARGE.APPLY_END_DT.ge(DSL.currentLocalDate()))
             )
+            .orderBy(BTS_STND_CHARGE.APPLY_START_DT.desc())
+            .limit(1)
             .asField<Double>("stnd_price")
 
         val query = dslContext
