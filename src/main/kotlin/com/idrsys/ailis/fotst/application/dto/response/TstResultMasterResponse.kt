@@ -4,4 +4,5 @@ data class TstResultMasterResponse(
     val tstCd: String,
     val tstNm: String,
     val atchGrupId: String?,
+    val custTstCd: String?,
 )

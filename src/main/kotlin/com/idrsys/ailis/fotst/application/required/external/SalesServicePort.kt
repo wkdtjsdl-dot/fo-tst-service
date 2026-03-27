@@ -54,4 +54,9 @@ interface SalesServicePort {
         startDt: LocalDate,
         endDt: LocalDate
     ): List<SalesCustChargeResponse>?
+
+    suspend fun getCustTstCdsByInternalCodes(
+        custCd: String,
+        tstCds: List<String>
+    ): List<SalesCustTstCdResponse>?
 }

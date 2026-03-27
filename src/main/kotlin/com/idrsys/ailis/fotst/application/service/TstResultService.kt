@@ -66,11 +66,28 @@ class TstResultService(
     }
 
     override suspend fun getMasterItems(tstReqDt: LocalDate, tstReqNo: Long): List<TstResultMasterResponse> {
-        return tstResultCustomRepository.findMasterItems(tstReqDt, tstReqNo).map {
+        val items = tstResultCustomRepository.findMasterItems(tstReqDt, tstReqNo)
+        if (items.isEmpty()) return emptyList()
+
+        val patientDetail = tstResultCustomRepository.findPatientDetail(tstReqDt, tstReqNo)
+        val custCd = patientDetail?.custCd
+
+        val custTstCdMap: Map<String, String> = if (!custCd.isNullOrBlank()) {
+            val tstCds = items.map { it.tstCd }
+            salesServicePort.getCustTstCdsByInternalCodes(custCd, tstCds)
+                ?.mapNotNull { r -> r.tstCd?.let { it to r.custTstCd } }
+                ?.toMap()
+                ?: emptyMap()
+        } else {
+            emptyMap()
+        }
+
+        return items.map {
             TstResultMasterResponse(
                 tstCd = it.tstCd,
                 tstNm = it.tstNm,
                 atchGrupId = it.atchGrupId,
+                custTstCd = custTstCdMap[it.tstCd],
             )
         }
     }

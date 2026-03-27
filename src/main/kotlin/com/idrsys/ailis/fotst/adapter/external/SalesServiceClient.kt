@@ -201,4 +201,24 @@ class SalesServiceClient(
             emptyList()
         }
     }
+
+    override suspend fun getCustTstCdsByInternalCodes(
+        custCd: String,
+        tstCds: List<String>
+    ): List<SalesCustTstCdResponse>? {
+        if (tstCds.isEmpty()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/cust-tst-cds/by-internal-tst-cds")
+                        .queryParam("custCd", custCd)
+                    tstCds.forEach { builder.queryParam("tstCds", it) }
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesCustTstCdResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
 }
