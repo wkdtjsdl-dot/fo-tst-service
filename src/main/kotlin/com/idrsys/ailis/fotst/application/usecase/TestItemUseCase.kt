@@ -12,12 +12,13 @@ import org.springframework.data.domain.Pageable
 interface TestItemUseCase {
     suspend fun getItem(tstCd: String): TestItemResponse
     fun getItems(searchParam: TestItemSearchParam): Flow<TestItemResponse>
-    suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): Page<TestItemSimpleResponse>
+    suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String, frgnAcctYn: Boolean): Page<TestItemSimpleResponse>
+    suspend fun getItemsSimplePageForCust(searchParam: TestItemSearchParam, pageable: Pageable, lang: String, custCd: String, frgnAcctYn: Boolean): Page<TestItemSimpleResponse>
     fun autoCompleteItems(searchParam: TestItemAutoCompleteParam): Flow<TestItemSimpleResponse>
     suspend fun getCurrentStandardChargeByTest(tstCd: String): StandardChargeResponse?
     fun getChargesByTest(tstCd: String): Flow<StandardChargeResponse>
     fun getSpecimensByTest(tstCd: String): Flow<TestItemSpecimenListResponse>
-    fun getRefItemsByTstCd(searchParam: TestItemRefRequest): Flow<TestItemRefResponse>
+    fun getRefItemsByTstCd(searchParam: TestItemRefRequest, lang: String): Flow<TestItemRefResponse>
     fun getGenes(request: TestGeneRequest): Flow<TestGeneResponse>
     fun getEssentialDocsByTest(tstCd: String): Flow<TestItemEssentialDocListResponse>
     fun getFoEssentialDocsByTest(tstCd: String): Flow<TestItemEssentialDocFoResponse>

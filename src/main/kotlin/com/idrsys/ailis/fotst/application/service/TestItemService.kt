@@ -5,6 +5,7 @@ import com.idrsys.ailis.fotst.application.dto.request.refItem.TestItemRefRequest
 import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemAutoCompleteParam
 import com.idrsys.ailis.fotst.application.dto.request.testItem.TestItemSearchParam
 import com.idrsys.ailis.fotst.application.dto.response.*
+import com.idrsys.ailis.fotst.application.required.external.SalesServicePort
 import com.idrsys.ailis.fotst.application.required.repository.testItem.TestItemRepository
 import com.idrsys.ailis.fotst.application.usecase.TestItemUseCase
 import com.idrsys.ailis.fotst.domain.model.StandardCharge
@@ -25,7 +26,8 @@ import java.time.LocalDate
 @Transactional(readOnly = true)
 class TestItemService(
     private val testItemRepository: TestItemRepository,
-    private val testItemMapper: TestItemMapper
+    private val testItemMapper: TestItemMapper,
+    private val salesServicePort: SalesServicePort,
 ) : TestItemUseCase {
 
     override suspend fun getItem(tstCd: String): TestItemResponse {
@@ -38,11 +40,18 @@ class TestItemService(
         return testItemRepository.getItems(searchParam).map { it.toResponse() }
     }
 
-    override suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): Page<TestItemSimpleResponse> {
-        val total = testItemRepository.countSimpleItems(searchParam, lang)
+    override suspend fun getItemsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String, frgnAcctYn: Boolean): Page<TestItemSimpleResponse> {
+        val total = testItemRepository.countSimpleItems(searchParam, lang, frgnAcctYn)
         if (total == 0L) return PageImpl(emptyList(), pageable, 0)
-        val items = testItemRepository.findSimpleItems(searchParam, pageable, lang)
+        val items = testItemRepository.findSimpleItems(searchParam, pageable, lang, frgnAcctYn)
         return PageImpl(items.map(testItemMapper::toSimpleResponse), pageable, total)
+    }
+
+    override suspend fun getItemsSimplePageForCust(searchParam: TestItemSearchParam, pageable: Pageable, lang: String, custCd: String, frgnAcctYn: Boolean): Page<TestItemSimpleResponse> {
+        val allowedTstCds = salesServicePort.getCustPossTstItems(custCd) ?: emptyList()
+        if (allowedTstCds.isEmpty()) return PageImpl(emptyList(), pageable, 0)
+        val custSearchParam = searchParam.copy(allowedTstCds = allowedTstCds)
+        return getItemsSimplePage(custSearchParam, pageable, lang, frgnAcctYn)
     }
 
     override fun autoCompleteItems(searchParam: TestItemAutoCompleteParam): Flow<TestItemSimpleResponse> {
@@ -62,8 +71,8 @@ class TestItemService(
         return testItemRepository.getSpecimenDetailsByTestCd(tstCd)
     }
 
-    override fun getRefItemsByTstCd(searchParam: TestItemRefRequest): Flow<TestItemRefResponse> {
-        return testItemRepository.findRefItemsByTstCd(searchParam)
+    override fun getRefItemsByTstCd(searchParam: TestItemRefRequest, lang: String): Flow<TestItemRefResponse> {
+        return testItemRepository.findRefItemsByTstCd(searchParam, lang)
     }
 
     override fun getGenes(request: TestGeneRequest): Flow<TestGeneResponse> {

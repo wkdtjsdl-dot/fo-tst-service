@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface ExcelReqInfoDataRepository : CoroutineCrudRepository<ExcelReqInfo, String> {
+    suspend fun findByExcelInfoIdAndRowNo(excelInfoId: String, rowNo: Int): ExcelReqInfo?
     suspend fun deleteByExcelInfoId(excelInfoId: String): Int
 }
 
@@ -26,6 +27,10 @@ class ExcelReqInfoRepositoryImpl(
 
     override suspend fun findById(id: String): ExcelReqInfo? {
         return excelReqInfoDataRepository.findById(id)
+    }
+
+    override suspend fun findByExcelInfoIdAndRowNo(excelInfoId: String, rowNo: Int): ExcelReqInfo? {
+        return excelReqInfoDataRepository.findByExcelInfoIdAndRowNo(excelInfoId, rowNo)
     }
 
     override suspend fun deleteById(id: String) {

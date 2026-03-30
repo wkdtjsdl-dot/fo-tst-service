@@ -1,6 +1,7 @@
 package com.idrsys.ailis.fotst.domain.model
 
 import com.idrsys.ailis.fotst.application.dto.request.patient.PatientUpdateCommand
+import com.idrsys.ailis.fotst.application.dto.request.tstRequest.FoTstRequestUpdateCommand
 import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
 import org.springframework.data.relational.core.mapping.Column
@@ -204,9 +205,33 @@ class Patient(
         this.updateDtime = LocalDateTime.now()
     }
 
+    fun update(command: FoTstRequestUpdateCommand, updater: String) {
+        this.tstReqDivCd = command.tstReqDivCd
+        this.patNm = command.patNm
+        this.reportLanCd = command.reportLanCd
+        this.patGenderCd = command.patGenderCd
+        this.patBday = command.patBday
+        this.patAge = command.patAge
+        this.hospChartNo = command.hospChartNo
+        this.mediSbjtNm = command.mediSbjtNm
+        this.drNm = command.drNm
+        this.sikRoom = command.sikRoom
+        this.spcmTakeDt = command.spcmTakeDt
+        this.spcmCnt = command.spcmCnt
+        this.remark = command.remark
+        this.updater = updater
+        this.updateDtime = LocalDateTime.now()
+    }
+
     fun updateAtchFileGrupId(newAtchFileGrupId: String?, updater: String) {
         this.atchFileGrupId = newAtchFileGrupId
         this.updater = updater
         this.updateDtime = LocalDateTime.now()
+    }
+
+    fun updateStatus(tstReqStatCd: String, updater: String, updateDtime: LocalDateTime) {
+        this.tstReqStatCd = tstReqStatCd
+        this.updater = updater
+        this.updateDtime = updateDtime
     }
 }

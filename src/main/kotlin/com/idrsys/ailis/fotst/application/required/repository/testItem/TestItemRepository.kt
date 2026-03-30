@@ -18,8 +18,8 @@ import java.time.LocalDate
 interface TestItemRepository {
     suspend fun findById(tstCd: String): TestItem?
     fun getItems(searchParam: TestItemSearchParam): Flow<TestItem>
-    suspend fun countSimpleItems(searchParam: TestItemSearchParam, lang: String): Long
-    suspend fun findSimpleItems(searchParam: TestItemSearchParam, pageable: Pageable = Pageable.unpaged(), lang: String): List<TestItemSimpleInfo>
+    suspend fun countSimpleItems(searchParam: TestItemSearchParam, lang: String, frgnAcctYn: Boolean): Long
+    suspend fun findSimpleItems(searchParam: TestItemSearchParam, pageable: Pageable = Pageable.unpaged(), lang: String, frgnAcctYn: Boolean): List<TestItemSimpleInfo>
     fun autoCompleteItems(searchParam: TestItemAutoCompleteParam): Flow<TestItemSimpleResponse>
     fun findSimpleItemByTstCd(tstCds: List<String>): Flow<TestItemSimpleResponse>
     fun findChargesByTestCd(tstCd: String): Flow<StandardCharge>
@@ -27,7 +27,7 @@ interface TestItemRepository {
     fun findSpecimensByTestCd(tstCd: String): Flow<TestItemSpecimen>
     fun getSpecimenDetailsByTestCd(tstCd: String): Flow<TestItemSpecimenListResponse>
     suspend fun findSpecimensByTstCds(tstCds: List<String>): Flow<TestItemSpecimensResponse>
-    fun findRefItemsByTstCd(searchParam: TestItemRefRequest): Flow<TestItemRefResponse>
+    fun findRefItemsByTstCd(searchParam: TestItemRefRequest, lang: String): Flow<TestItemRefResponse>
     suspend fun findRefItemsByTstCds(tstCds: List<String>): Flow<TestItemRefItemsResponse>
     fun getGenes(request: TestGeneRequest): Flow<TestGene>
     fun findEssentialDocsByTstCd(tstCd: String): Flow<TestItemEssentialDocListResponse>

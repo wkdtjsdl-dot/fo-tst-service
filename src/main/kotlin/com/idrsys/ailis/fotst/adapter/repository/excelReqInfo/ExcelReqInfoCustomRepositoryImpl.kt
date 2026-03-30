@@ -13,6 +13,7 @@ import kotlinx.coroutines.reactive.asFlow
 import org.jooq.DSLContext
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
+import java.time.LocalDate
 
 @Repository
 class ExcelReqInfoCustomRepositoryImpl(
@@ -36,10 +37,15 @@ class ExcelReqInfoCustomRepositoryImpl(
             .toList()
     }
 
-    override fun findFilesByCustCd(custCd: String): Flow<ExcelInfo> {
+    override fun findFilesByCustCd(custCd: String, reqCreateYn: Boolean?, fromDt: LocalDate?, toDt: LocalDate?): Flow<ExcelInfo> {
+        var condition = RUP_EXCEL_INFO.CUST_CD.eq(custCd)
+        if (reqCreateYn != null) condition = condition.and(RUP_EXCEL_INFO.REQ_CREATE_YN.eq(reqCreateYn))
+        if (fromDt != null) condition = condition.and(RUP_EXCEL_INFO.CREATE_DTIME.greaterOrEqual(fromDt.atStartOfDay()))
+        if (toDt != null) condition = condition.and(RUP_EXCEL_INFO.CREATE_DTIME.lessOrEqual(toDt.atTime(23, 59, 59)))
+
         val query = dslContext.select()
             .from(RUP_EXCEL_INFO)
-            .where(RUP_EXCEL_INFO.CUST_CD.eq(custCd))
+            .where(condition)
             .orderBy(RUP_EXCEL_INFO.CREATE_DTIME.desc())
 
         var sql = databaseClient.sql(query.sql)

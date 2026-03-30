@@ -113,8 +113,8 @@ class TestItemRepositoryImpl(
             .asFlow()
     }
 
-    override suspend fun countSimpleItems(searchParam: TestItemSearchParam, lang: String): Long {
-        val conditions = buildConditions(searchParam, lang)
+    override suspend fun countSimpleItems(searchParam: TestItemSearchParam, lang: String, frgnAcctYn: Boolean): Long {
+        val conditions = buildConditions(searchParam, lang, frgnAcctYn)
 
         val countQuery = dslContext
             .selectCount()
@@ -133,9 +133,10 @@ class TestItemRepositoryImpl(
     override suspend fun findSimpleItems(
         searchParam: TestItemSearchParam,
         pageable: Pageable,
-        lang: String
+        lang: String,
+        frgnAcctYn: Boolean
     ): List<TestItemSimpleInfo> {
-        val conditions = buildConditions(searchParam, lang)
+        val conditions = buildConditions(searchParam, lang, frgnAcctYn)
         val nameField = if (lang == "en") BTS_ITEM.TST_ENG_NM else BTS_ITEM.TST_NM
 
         val query = dslContext
@@ -162,7 +163,7 @@ class TestItemRepositoryImpl(
         return if (pageable.isUnpaged) q else q.limit(pageable.pageSize).offset(pageable.offset)
     }
 
-    private fun buildConditions(searchParam: TestItemSearchParam, lang: String): List<Condition> {
+    private fun buildConditions(searchParam: TestItemSearchParam, lang: String, frgnAcctYn: Boolean): List<Condition> {
         val conds = mutableListOf<Condition>()
         searchParam.tstLargeCateCd?.takeIf { it.isNotBlank() }?.let {
             conds += BTS_ITEM.TST_LARGE_CATE_CD.eq(it)
@@ -176,7 +177,10 @@ class TestItemRepositoryImpl(
         searchParam.keyword?.takeIf { it.isNotBlank() }?.let {
             conds += BTS_ITEM.TST_NM.likeIgnoreCase("%$it%")
         }
-        conds += if (lang == "en") BTS_ITEM.WEB_ENG_YN.eq(true) else BTS_ITEM.WEB_KOR_YN.eq(true)
+        conds += if (frgnAcctYn) BTS_ITEM.WEB_ENG_YN.eq(true) else BTS_ITEM.WEB_KOR_YN.eq(true)
+        searchParam.allowedTstCds?.takeIf { it.isNotEmpty() }?.let {
+            conds += BTS_ITEM.TST_CD.`in`(it)
+        }
         return conds
     }
 
@@ -361,7 +365,7 @@ class TestItemRepositoryImpl(
         }
     }
 
-    override fun findRefItemsByTstCd(searchParam: TestItemRefRequest): Flow<TestItemRefResponse> {
+    override fun findRefItemsByTstCd(searchParam: TestItemRefRequest, lang: String): Flow<TestItemRefResponse> {
         val conditions = mutableListOf<Condition>()
 
         searchParam.tstCd.takeIf { it.isNotBlank() }?.let {
@@ -379,7 +383,12 @@ class TestItemRepositoryImpl(
                 BBS_TST_REF.REF_CATE_CD,
                 BTS_REF_ITEM.SORT_ORDER,
                 BBS_TST_REF.REF_NM,
-                BTS_REF_ITEM.ESTL_YN
+                BBS_TST_REF.REF_ENG_NM,
+                BTS_REF_ITEM.ESTL_YN,
+                BBS_TST_REF.REF_TYPE,
+                BBS_TST_REF.DATA_FORMAT,
+                BBS_TST_REF.REF_MIN_VAL,
+                BBS_TST_REF.REF_MAX_VAL
             )
             .from(BBS_TST_REF)
             .join(BTS_REF_ITEM).on(BBS_TST_REF.REF_CD.eq(BTS_REF_ITEM.REF_CD))
@@ -400,7 +409,12 @@ class TestItemRepositoryImpl(
                     refCateCd = row.get(BBS_TST_REF.REF_CATE_CD.name, String::class.java),
                     sortOrder = row.get(BTS_REF_ITEM.SORT_ORDER.name, Integer::class.java)?.toInt(),
                     refNm = row.get(BBS_TST_REF.REF_NM.name, String::class.java)!!,
-                    estlYn = row.get(BTS_REF_ITEM.ESTL_YN.name, Boolean::class.java)!!
+                    refEngNm = row.get(BBS_TST_REF.REF_ENG_NM.name, String::class.java),
+                    estlYn = row.get(BTS_REF_ITEM.ESTL_YN.name, Boolean::class.java)!!,
+                    refType = row.get(BBS_TST_REF.REF_TYPE.name, String::class.java),
+                    dataFormat = row.get(BBS_TST_REF.DATA_FORMAT.name, String::class.java),
+                    refMinVal = row.get(BBS_TST_REF.REF_MIN_VAL.name, Integer::class.java)?.toInt(),
+                    refMaxVal = row.get(BBS_TST_REF.REF_MAX_VAL.name, Integer::class.java)?.toInt()
                 )
             }
             .all()
@@ -487,15 +501,20 @@ class TestItemRepositoryImpl(
         val specimenInfoField = (if (isEn) BTS_SPCM.ENG_DESC         else BTS_SPCM.SPCM_DESC).`as`("specimen_info")
         val cntnNmField       = (if (isEn) BBS_SPCM_CNTN.CNTN_ENG_NM else BBS_SPCM_CNTN.CNTN_NM).`as`("cntn_nm")
 
-        val stndPriceSubquery = dslContext
-            .select(DSL.max(BTS_STND_CHARGE.STND_PRICE))
-            .from(BTS_STND_CHARGE)
-            .where(
-                BTS_STND_CHARGE.TST_CD.eq(BTS_ITEM.TST_CD)
-                    .and(BTS_STND_CHARGE.APPLY_START_DT.le(DSL.currentLocalDate()))
-                    .and(BTS_STND_CHARGE.APPLY_END_DT.ge(DSL.currentLocalDate()))
-            )
-            .asField<Double>("stnd_price")
+        val stndPriceSubquery = DSL.coalesce(
+            dslContext
+                .select(BTS_STND_CHARGE.STND_PRICE)
+                .from(BTS_STND_CHARGE)
+                .where(
+                    BTS_STND_CHARGE.TST_CD.eq(BTS_ITEM.TST_CD)
+                        .and(BTS_STND_CHARGE.APPLY_START_DT.le(DSL.currentLocalDate()))
+                        .and(BTS_STND_CHARGE.APPLY_END_DT.ge(DSL.currentLocalDate()))
+                )
+                .orderBy(BTS_STND_CHARGE.APPLY_START_DT.desc())
+                .limit(1)
+                .asField<Double>(),
+            DSL.`val`(0.0)
+        ).`as`("stnd_price")
 
         val query = dslContext
             .select(

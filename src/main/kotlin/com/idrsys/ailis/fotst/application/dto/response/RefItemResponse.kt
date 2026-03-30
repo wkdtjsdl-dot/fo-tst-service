@@ -21,7 +21,12 @@ data class TestItemRefResponse(
     val refCateCd: String?,
     val sortOrder: Int?,
     val refNm: String,
-    val estlYn: Boolean
+    val refEngNm: String?,
+    val estlYn: Boolean,
+    val refType: String?,
+    val dataFormat: String?,
+    val refMinVal: Int?,
+    val refMaxVal: Int?,
 )
 
 data class TestItemRefDetailResponse(

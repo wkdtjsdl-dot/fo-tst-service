@@ -3,6 +3,7 @@ package com.idrsys.ailis.fotst.adapter.external
 import com.idrsys.ailis.fotst.application.dto.response.external.SalesExcelConfigResponse
 import com.idrsys.ailis.fotst.application.dto.response.external.SalesIfFieldInfoResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.SalesCustBasicResponse
+import com.idrsys.ailis.fotst.application.dto.response.inner.SalesCustChargeResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.SalesCustTstCdResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.SalesPicResponse
@@ -16,6 +17,7 @@ import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.WebClientResponseException
 import org.springframework.web.reactive.function.client.awaitBody
 import org.springframework.web.reactive.function.client.bodyToFlux
+import java.time.LocalDate
 
 @Component
 class SalesServiceClient(
@@ -160,6 +162,61 @@ class SalesServiceClient(
                 .bodyValue(mapOf("custCd" to custCd, "tstCds" to tstCds))
                 .retrieve()
                 .awaitBody<SalesValidateTstMappingResponse>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getCustPossTstItems(custCd: String): List<String>? {
+        return try {
+            client.get()
+                .uri("/api/inner/custs/{custCd}/poss-tst-items", custCd)
+                .retrieve()
+                .awaitBody<List<String>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getCustCharges(
+        custCds: List<String>,
+        tstCds: List<String>,
+        startDt: LocalDate,
+        endDt: LocalDate
+    ): List<SalesCustChargeResponse>? {
+        if (custCds.isEmpty() || tstCds.isEmpty()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/custs/charges")
+                    custCds.forEach { builder.queryParam("custCds", it) }
+                    tstCds.forEach { builder.queryParam("tstCds", it) }
+                    builder.queryParam("startDt", startDt)
+                    builder.queryParam("endDt", endDt)
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesCustChargeResponse>>()
+        } catch (ex: Exception) {
+            emptyList()
+        }
+    }
+
+    override suspend fun getCustTstCdsByInternalCodes(
+        custCd: String,
+        tstCds: List<String>
+    ): List<SalesCustTstCdResponse>? {
+        if (tstCds.isEmpty()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/cust-tst-cds/by-internal-tst-cds")
+                        .queryParam("custCd", custCd)
+                    tstCds.forEach { builder.queryParam("tstCds", it) }
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesCustTstCdResponse>>()
         } catch (ex: Exception) {
             null
         }

@@ -34,7 +34,7 @@ class PatientService(
 
     private suspend fun applyRoleBasedFilter(searchParam: PatientSearchParam, auth: AuthenticationAdmin): PatientSearchParam {
         if (!auth.roleCodes.contains("RO_SLCP")) return searchParam
-        val userDeptCd = baseServiceClient.getUser(auth.adminId)?.deptCd ?: return searchParam
+        val userDeptCd = baseServiceClient.getUser(auth.userId)?.deptCd ?: return searchParam
         return searchParam.copy(deptCd = userDeptCd)
     }
 
@@ -237,7 +237,7 @@ class PatientService(
         auth: AuthenticationAdmin
     ): Page<PatientDocumentStatusResponse> {
         val filteredParam = if (auth.roleCodes.contains("RO_SLCP")) {
-            val userDeptCd = baseServiceClient.getUser(auth.adminId)?.deptCd
+            val userDeptCd = baseServiceClient.getUser(auth.userId)?.deptCd
             if (userDeptCd != null) {
                 val custCds = salesServiceClient.getCustList(bzoffiCd = userDeptCd)
                     ?.mapNotNull { it.custCd } ?: emptyList()

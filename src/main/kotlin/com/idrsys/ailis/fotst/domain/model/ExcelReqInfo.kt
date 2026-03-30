@@ -81,6 +81,13 @@ class ExcelReqInfo(
         this.updateDtime = LocalDateTime.now()
     }
 
+    fun updateBatchInfo(tstReqDt: LocalDate, payload: Json, updater: String) {
+        this.tstReqDt = tstReqDt
+        this.payload = payload
+        this.updater = updater
+        this.updateDtime = LocalDateTime.now()
+    }
+
     fun getPayloadAsString(): String = payload.asString() ?: "{}"
 
     companion object {
