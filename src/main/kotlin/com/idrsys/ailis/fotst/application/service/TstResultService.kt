@@ -1,9 +1,12 @@
 package com.idrsys.ailis.fotst.application.service
 
 import com.idrsys.ailis.fotst.application.dto.request.tstResult.TstResultSearchParam
+import com.idrsys.ailis.fotst.application.dto.response.TstResultCsvResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultDetailResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultListResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultMasterResponse
+import com.idrsys.ailis.fotst.application.dto.response.TstResultSubRstResponse
+import com.idrsys.ailis.fotst.application.dto.response.TstResultTstItemOptionResponse
 import com.idrsys.ailis.fotst.application.required.external.SalesServicePort
 import com.idrsys.ailis.fotst.application.required.repository.tstResult.TstResultCustomRepository
 import com.idrsys.ailis.fotst.application.usecase.TstResultUseCase
@@ -88,6 +91,71 @@ class TstResultService(
                 tstNm = it.tstNm,
                 atchGrupId = it.atchGrupId,
                 custTstCd = custTstCdMap[it.tstCd],
+            )
+        }
+    }
+
+    override suspend fun getSubResults(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): List<TstResultSubRstResponse> {
+        return tstResultCustomRepository.findSubResults(tstReqDt, tstReqNo, tstCd).map {
+            TstResultSubRstResponse(
+                tstSubCd = it.tstSubCd,
+                tstRst = it.tstRst,
+                beforeTstYn = it.beforeTstYn,
+                beforeTstDt = it.beforeTstDt,
+                beforeTstRst = it.beforeTstRst,
+            )
+        }
+    }
+
+    override suspend fun getCsvData(param: TstResultSearchParam): List<TstResultCsvResponse> {
+        val items = tstResultCustomRepository.findAllForCsv(param)
+        if (items.isEmpty()) return emptyList()
+
+        val custCdGroups = items.groupBy { it.custCd ?: "" }
+        val mappingTable = mutableMapOf<Pair<String, String>, String?>()
+
+        for ((custCd, groupItems) in custCdGroups) {
+            if (custCd.isBlank()) continue
+            val tstCds = groupItems.map { it.tstCd }.distinct()
+            salesServicePort.getCustTstCdsByInternalCodes(custCd, tstCds)
+                ?.forEach { r -> r.tstCd?.let { mappingTable[custCd to it] = r.custTstCd } }
+        }
+
+        return items.map {
+            val custTstCd = mappingTable[it.custCd.orEmpty() to it.tstCd] ?: it.tstCd
+            TstResultCsvResponse(
+                tstReqDt = it.tstReqDt,
+                hospChartNo = it.hospChartNo,
+                memo = it.memo,
+                patNm = it.patNm,
+                tstCd = custTstCd,
+                tstNm = it.tstNm,
+                tstRst = it.tstRst,
+                tstFileCd = it.tstCd,
+            )
+        }
+    }
+
+    override suspend fun getTstItemOptions(param: TstResultSearchParam): List<TstResultTstItemOptionResponse> {
+        val items = tstResultCustomRepository.findTstItemOptions(param)
+        if (items.isEmpty()) return emptyList()
+
+        val custCd = param.directAcctCd
+        val custTstCdMap: Map<String, String?> = if (!custCd.isNullOrBlank()) {
+            val tstCds = items.map { it.tstCd }
+            salesServicePort.getCustTstCdsByInternalCodes(custCd, tstCds)
+                ?.mapNotNull { r -> r.tstCd?.let { it to r.custTstCd } }
+                ?.toMap()
+                ?: emptyMap()
+        } else {
+            emptyMap()
+        }
+
+        return items.map {
+            TstResultTstItemOptionResponse(
+                tstCd = it.tstCd,
+                custTstCd = custTstCdMap[it.tstCd],
+                tstNm = it.tstNm,
             )
         }
     }

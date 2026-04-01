@@ -5,4 +5,6 @@ data class TstResultSearchParam(
     val startDt: String? = null,
     val endDt: String? = null,
     val directAcctCd: String? = null,
+    val dateType: String? = null,  // "REQUEST"(기본) | "RESULT"
+    val tstCd: String? = null,
 )
