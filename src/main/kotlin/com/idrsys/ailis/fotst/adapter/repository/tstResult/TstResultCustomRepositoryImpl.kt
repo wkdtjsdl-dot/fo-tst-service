@@ -1,16 +1,23 @@
 package com.idrsys.ailis.fotst.adapter.repository.tstResult
 
+import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultCsvItem
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultListInfo
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultMasterItem
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultPatientDetail
+import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultSubRstItem
+import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultTstItemOption
+import com.idrsys.ailis.fotst.application.dto.query.TstResultCsvItem
 import com.idrsys.ailis.fotst.application.dto.query.TstResultListInfo
 import com.idrsys.ailis.fotst.application.dto.query.TstResultMasterItem
 import com.idrsys.ailis.fotst.application.dto.query.TstResultPatientDetail
+import com.idrsys.ailis.fotst.application.dto.query.TstResultSubRstItem
+import com.idrsys.ailis.fotst.application.dto.query.TstResultTstItemOption
 import com.idrsys.ailis.fotst.application.dto.request.tstResult.TstResultSearchParam
 import com.idrsys.ailis.fotst.application.required.repository.tstResult.TstResultCustomRepository
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.fotst.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import com.idrsys.ailis.fotst.generated.jooq.tables.TbsTstReport.TBS_TST_REPORT
+import com.idrsys.ailis.fotst.generated.jooq.tables.TbsTstSubRst.TBS_TST_SUB_RST
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingle
@@ -24,6 +31,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Repository
 class TstResultCustomRepositoryImpl(
@@ -144,6 +152,33 @@ class TstResultCustomRepositoryImpl(
             .toList()
     }
 
+    override suspend fun findSubResults(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): List<TstResultSubRstItem> {
+        val query = dslContext
+            .select(
+                TBS_TST_SUB_RST.TST_SUB_CD,
+                TBS_TST_SUB_RST.TST_RST,
+                TBS_TST_SUB_RST.BEFORE_TST_YN,
+                TBS_TST_SUB_RST.BEFORE_TST_DT,
+                TBS_TST_SUB_RST.BEFORE_TST_RST,
+            )
+            .from(TBS_TST_SUB_RST)
+            .where(
+                TBS_TST_SUB_RST.TST_REQ_DT.eq(tstReqDt),
+                TBS_TST_SUB_RST.TST_REQ_NO.eq(tstReqNo),
+                TBS_TST_SUB_RST.TST_CD.eq(tstCd),
+            )
+            .orderBy(TBS_TST_SUB_RST.TST_SUB_CD)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstResultSubRstItem() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
     private fun applyPaging(
         q: SelectLimitStep<out org.jooq.Record>,
         pageable: Pageable,
@@ -151,18 +186,78 @@ class TstResultCustomRepositoryImpl(
         return if (pageable.isUnpaged) q else q.limit(pageable.pageSize).offset(pageable.offset)
     }
 
+    override suspend fun findAllForCsv(param: TstResultSearchParam): List<TstResultCsvItem> {
+        val conditions = buildConditions(param)
+        val subRstJoinCond = TBS_TST_REPORT.TST_REQ_DT.eq(TBS_TST_SUB_RST.TST_REQ_DT)
+            .and(TBS_TST_REPORT.TST_REQ_NO.eq(TBS_TST_SUB_RST.TST_REQ_NO))
+            .and(TBS_TST_REPORT.TST_CD.eq(TBS_TST_SUB_RST.TST_CD))
+
+        val query = dslContext
+            .select(
+                TBS_TST_REPORT.TST_REQ_DT.`as`("tst_req_dt"),
+                RBS_PATIENT.HOSP_CHART_NO,
+                RBS_PATIENT.MEMO,
+                RBS_PATIENT.PAT_NM,
+                TBS_TST_REPORT.TST_CD.`as`("tst_cd"),
+                RBS_PATIENT.CUST_CD,
+                BTS_ITEM.TST_NM,
+                TBS_TST_SUB_RST.TST_RST,
+            )
+            .from(TBS_TST_REPORT)
+            .join(RBS_PATIENT).on(joinCondition)
+            .join(BTS_ITEM).on(TBS_TST_REPORT.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(TBS_TST_SUB_RST).on(subRstJoinCond)
+            .where(conditions)
+            .orderBy(TBS_TST_REPORT.TST_REQ_DT, TBS_TST_REPORT.TST_REQ_NO, TBS_TST_REPORT.TST_CD, TBS_TST_SUB_RST.TST_SUB_CD)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+        return sql.map { row, _ -> row.toTstResultCsvItem() }.all().asFlow().toList()
+    }
+
     private fun buildConditions(param: TstResultSearchParam): List<Condition> {
         val conds = mutableListOf<Condition>()
         param.tstReqNo?.let { conds += TBS_TST_REPORT.TST_REQ_NO.eq(it) }
-        param.startDt?.takeIf { it.isNotBlank() }?.let {
-            conds += TBS_TST_REPORT.TST_REQ_DT.ge(LocalDate.parse(it))
-        }
-        param.endDt?.takeIf { it.isNotBlank() }?.let {
-            conds += TBS_TST_REPORT.TST_REQ_DT.le(LocalDate.parse(it))
+        if (param.dateType == "RESULT") {
+            param.startDt?.takeIf { it.isNotBlank() }?.let {
+                conds += TBS_TST_REPORT.LIMS_RCV_DTIME.ge(LocalDate.parse(it).atStartOfDay())
+            }
+            param.endDt?.takeIf { it.isNotBlank() }?.let {
+                conds += TBS_TST_REPORT.LIMS_RCV_DTIME.le(LocalDate.parse(it).atTime(23, 59, 59))
+            }
+        } else {
+            param.startDt?.takeIf { it.isNotBlank() }?.let {
+                conds += TBS_TST_REPORT.TST_REQ_DT.ge(LocalDate.parse(it))
+            }
+            param.endDt?.takeIf { it.isNotBlank() }?.let {
+                conds += TBS_TST_REPORT.TST_REQ_DT.le(LocalDate.parse(it))
+            }
         }
         param.directAcctCd?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_PATIENT.DIRECT_ACCT_CD.eq(it)
         }
+        param.tstCd?.takeIf { it.isNotBlank() }?.let {
+            conds += TBS_TST_REPORT.TST_CD.eq(it)
+        }
         return conds
+    }
+
+    override suspend fun findTstItemOptions(param: TstResultSearchParam): List<TstResultTstItemOption> {
+        val conditions = buildConditions(param)
+
+        val query = dslContext
+            .selectDistinct(
+                TBS_TST_REPORT.TST_CD.`as`("tst_cd"),
+                BTS_ITEM.TST_NM.`as`("tst_nm"),
+            )
+            .from(TBS_TST_REPORT)
+            .join(RBS_PATIENT).on(joinCondition)
+            .join(BTS_ITEM).on(TBS_TST_REPORT.TST_CD.eq(BTS_ITEM.TST_CD))
+            .where(conditions)
+            .orderBy(BTS_ITEM.TST_NM)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+        return sql.map { row, _ -> row.toTstResultTstItemOption() }.all().asFlow().toList()
     }
 }

@@ -1,8 +1,11 @@
 package com.idrsys.ailis.fotst.adapter.persistence.mapper
 
+import com.idrsys.ailis.fotst.application.dto.query.TstResultCsvItem
 import com.idrsys.ailis.fotst.application.dto.query.TstResultListInfo
 import com.idrsys.ailis.fotst.application.dto.query.TstResultMasterItem
 import com.idrsys.ailis.fotst.application.dto.query.TstResultPatientDetail
+import com.idrsys.ailis.fotst.application.dto.query.TstResultSubRstItem
+import com.idrsys.ailis.fotst.application.dto.query.TstResultTstItemOption
 import io.r2dbc.spi.Row
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -43,3 +46,27 @@ internal fun Row.toTstResultMasterItem(): TstResultMasterItem {
         atchGrupId = this.get("atch_grup_id", String::class.java),
     )
 }
+
+internal fun Row.toTstResultSubRstItem(): TstResultSubRstItem = TstResultSubRstItem(
+    tstSubCd = this.get("tst_sub_cd", String::class.java)!!,
+    tstRst = this.get("tst_rst", String::class.java),
+    beforeTstYn = this.get("before_tst_yn", Boolean::class.java),
+    beforeTstDt = this.get("before_tst_dt", LocalDate::class.java),
+    beforeTstRst = this.get("before_tst_rst", String::class.java),
+)
+
+internal fun Row.toTstResultCsvItem(): TstResultCsvItem = TstResultCsvItem(
+    tstReqDt = this.get("tst_req_dt", LocalDate::class.java)!!,
+    hospChartNo = this.get("hosp_chart_no", String::class.java),
+    memo = this.get("memo", String::class.java),
+    patNm = this.get("pat_nm", String::class.java),
+    tstCd = this.get("tst_cd", String::class.java)!!,
+    custCd = this.get("cust_cd", String::class.java),
+    tstNm = this.get("tst_nm", String::class.java)!!,
+    tstRst = this.get("tst_rst", String::class.java),
+)
+
+internal fun Row.toTstResultTstItemOption(): TstResultTstItemOption = TstResultTstItemOption(
+    tstCd = this.get("tst_cd", String::class.java)!!,
+    tstNm = this.get("tst_nm", String::class.java)!!,
+)
