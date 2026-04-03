@@ -511,11 +511,10 @@ class TstRequestService(
         }
     }
 
-    override suspend fun getTstItemPage(searchParam: FoTstItemSearchParam, pageable: Pageable): Page<FoTstItemListResponse> {
-        val total = foPatientCustomRepository.countTstItems(searchParam)
-        val items = foPatientCustomRepository.findTstItems(searchParam, pageable)
+    override suspend fun getTstItemList(searchParam: FoTstItemSearchParam): List<FoTstItemListResponse> {
+        val items = foPatientCustomRepository.findTstItems(searchParam)
 
-        val responses = items.map { info ->
+        return items.map { info ->
             FoTstItemListResponse(
                 tstItemId = info.tstItemId,
                 patientId = info.patientId,
@@ -534,8 +533,6 @@ class TstRequestService(
                 custCd = info.custCd,
             )
         }
-
-        return PageImpl(responses, pageable, total)
     }
 
     override suspend fun getTstItemSummary(searchParam: FoTstItemSearchParam): FoTstItemSummaryResponse {
