@@ -45,10 +45,7 @@ interface TstRequestUseCase {
         updater: String,
     )
 
-    suspend fun getTstItemPage(
-        searchParam: FoTstItemSearchParam,
-        pageable: Pageable,
-    ): Page<FoTstItemListResponse>
+    suspend fun getTstItemList(searchParam: FoTstItemSearchParam): List<FoTstItemListResponse>
 
     suspend fun getTstItemSummary(searchParam: FoTstItemSearchParam): FoTstItemSummaryResponse
 

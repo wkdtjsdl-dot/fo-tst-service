@@ -117,15 +117,13 @@ class TstRequestController(
     }
 
     @GetMapping("/tst-items")
-    @Operation(summary = "getTstItemPage", description = "검사아이템 페이징 목록 조회 (EN용)")
-    suspend fun getTstItemPage(
+    @Operation(summary = "getTstItemList", description = "검사아이템 전체 목록 조회 (EN용)")
+    suspend fun getTstItemList(
         @ParameterObject @Parameter(hidden = true) searchParam: FoTstItemSearchParam,
-        @PageableDefault(page = 0, size = 15) pageable: Pageable,
         @RequestHeader("X-Auth-CustCd") @Parameter(hidden = true) custCd: String
-    ): Page<FoTstItemListResponse> {
-        return tstRequestUseCase.getTstItemPage(
-            searchParam.copy(directAcctCd = custCd),
-            pageable
+    ): List<FoTstItemListResponse> {
+        return tstRequestUseCase.getTstItemList(
+            searchParam.copy(directAcctCd = custCd)
         )
     }
 }

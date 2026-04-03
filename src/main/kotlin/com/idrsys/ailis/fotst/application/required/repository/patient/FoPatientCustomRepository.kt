@@ -15,6 +15,6 @@ interface FoPatientCustomRepository {
     suspend fun findTstItemDetails(tstReqDt: LocalDate, tstReqNo: Long): List<FoTstItemDetailInfo>
     suspend fun findRefItemDetails(tstReqDt: LocalDate, tstReqNo: Long): List<FoRefItemDetailInfo>
     suspend fun countTstItems(searchParam: FoTstItemSearchParam): Long
-    suspend fun findTstItems(searchParam: FoTstItemSearchParam, pageable: Pageable): List<FoTstItemListInfo>
+    suspend fun findTstItems(searchParam: FoTstItemSearchParam): List<FoTstItemListInfo>
     suspend fun countTstItemsByStatus(searchParam: FoTstItemSearchParam): Map<String, Long>
 }

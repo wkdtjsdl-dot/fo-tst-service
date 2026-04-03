@@ -27,7 +27,6 @@ import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 @Repository
 class FoPatientCustomRepositoryImpl(
@@ -135,7 +134,7 @@ class FoPatientCustomRepositoryImpl(
             .awaitSingle()
     }
 
-    override suspend fun findTstItems(searchParam: FoTstItemSearchParam, pageable: Pageable): List<FoTstItemListInfo> {
+    override suspend fun findTstItems(searchParam: FoTstItemSearchParam): List<FoTstItemListInfo> {
         val query = dslContext
             .select(
                 RBS_TST_ITEM.TST_ITEM_ID,
@@ -163,8 +162,6 @@ class FoPatientCustomRepositoryImpl(
             .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
             .where(buildTstItemConditions(searchParam))
             .orderBy(RBS_TST_ITEM.TST_REQ_DT.desc(), RBS_TST_ITEM.TST_REQ_NO.desc())
-            .limit(pageable.pageSize)
-            .offset(pageable.offset)
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
