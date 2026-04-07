@@ -20,7 +20,7 @@ internal fun Row.toTstResultListInfo(): TstResultListInfo {
         hospChartNo = this.get("hosp_chart_no", String::class.java),
         mediSbjtNm = this.get("medi_sbjt_nm", String::class.java),
         tstReqStatCd = this.get("tst_req_stat_cd", String::class.java),
-        deliveryYn = this.get("delivery_yn", Boolean::class.java),
+        deliveryYn = this.get("delivery_yn", java.lang.Boolean::class.java)?.booleanValue(),
     )
 }
 
@@ -50,7 +50,7 @@ internal fun Row.toTstResultMasterItem(): TstResultMasterItem {
 internal fun Row.toTstResultSubRstItem(): TstResultSubRstItem = TstResultSubRstItem(
     tstSubCd = this.get("tst_sub_cd", String::class.java)!!,
     tstRst = this.get("tst_rst", String::class.java),
-    beforeTstYn = this.get("before_tst_yn", Boolean::class.java),
+    beforeTstYn = this.get("before_tst_yn", java.lang.Boolean::class.java)?.booleanValue(),
     beforeTstDt = this.get("before_tst_dt", LocalDate::class.java),
     beforeTstRst = this.get("before_tst_rst", String::class.java),
 )
