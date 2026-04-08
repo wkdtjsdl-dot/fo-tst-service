@@ -180,7 +180,7 @@ class FoPatientCustomRepositoryImpl(
                 DSL.count().filterWhere(statCd.eq("RQST_W")).`as`("pendingApproval"),
                 DSL.count().filterWhere(statCd.eq("RQST_S")).`as`("approval"),
                 DSL.count().filterWhere(statCd.`in`("RQST_A", "RQST_M", "RQST_R", "RQST_LM")).`as`("inProgress"),
-                DSL.count().filterWhere(statCd.`in`("RQST_C", "RQST_F", "RQST_X")).`as`("completed"),
+                DSL.count().filterWhere(statCd.`in`("RQST_C", "RQST_F")).`as`("completed"),
             )
             .from(RBS_TST_ITEM)
             .join(RBS_PATIENT).on(
