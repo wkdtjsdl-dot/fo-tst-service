@@ -335,8 +335,9 @@ class TstRequestService(
         val patient = patientRepository.findById(patientId)
             ?: throw UserDefinedException("PATIENT_NOT_FOUND", "의뢰($patientId)를 찾을 수 없습니다.")
 
-        if (patient.tstReqStatCd == "RQST_X") {
-            throw UserDefinedException("PATIENT_BILLING_LOCKED", "청구생성된 의뢰는 수정할 수 없습니다.")
+        val existingItemsForUpdateCheck = rbsTstItemRepository.findByRequest(patient.tstReqDt, patient.tstReqNo)
+        if (existingItemsForUpdateCheck.any { it.closingCd == "CLCD_Y" }) {
+            throw UserDefinedException("PATIENT_BILLING_LOCKED", "청구마감된 의뢰는 수정할 수 없습니다.")
         }
 
         // [2] Patient 업데이트
@@ -466,11 +467,11 @@ class TstRequestService(
         val patient = patientRepository.findById(patientId)
             ?: throw UserDefinedException("PATIENT_NOT_FOUND", "의뢰($patientId)를 찾을 수 없습니다.")
 
-        if (patient.tstReqStatCd == "RQST_X") {
-            throw UserDefinedException("PATIENT_BILLING_LOCKED", "청구생성된 의뢰는 수정할 수 없습니다.")
-        }
-
         val existingItems = rbsTstItemRepository.findByRequest(patient.tstReqDt, patient.tstReqNo)
+
+        if (existingItems.any { it.closingCd == "CLCD_Y" }) {
+            throw UserDefinedException("PATIENT_BILLING_LOCKED", "청구마감된 의뢰는 수정할 수 없습니다.")
+        }
 
         // tstItemId 기준으로 매칭 (중복 없는 정확한 식별)
         val commandItemMap = (command.tstItems ?: emptyList()).associateBy { it.tstItemId }
@@ -553,11 +554,14 @@ class TstRequestService(
             val patient = patientRepository.findById(patientId)
                 ?: throw UserDefinedException("PATIENT_NOT_FOUND", "의뢰($patientId)를 찾을 수 없습니다.")
 
-            if (patient.tstReqStatCd in listOf("RQST_X", "RQST_F", "RQST_C")) {
+            val existingItems = rbsTstItemRepository.findByRequest(patient.tstReqDt, patient.tstReqNo)
+
+            if (existingItems.any { it.closingCd == "CLCD_Y" }) {
+                throw UserDefinedException("PATIENT_DELETE_LOCKED", "청구마감된 항목이 있는 의뢰는 삭제할 수 없습니다.")
+            }
+            if (patient.tstReqStatCd in listOf("RQST_F", "RQST_C")) {
                 throw UserDefinedException("PATIENT_DELETE_LOCKED", "삭제할 수 없는 상태의 의뢰입니다. (${patient.tstReqStatCd})")
             }
-
-            val existingItems = rbsTstItemRepository.findByRequest(patient.tstReqDt, patient.tstReqNo)
             val existingSpcms = rbsSpcmRepository.findByRequest(patient.tstReqDt, patient.tstReqNo)
             val existingRefItems = rbsRefItemRepository.findByRequest(patient.tstReqDt, patient.tstReqNo)
 
@@ -591,7 +595,7 @@ class TstRequestService(
         }
 
         items.forEach { item ->
-            if (item.tstReqStatCd in listOf("RQST_X", "RQST_F", "RQST_C")) {
+            if (item.closingCd == "CLCD_Y" || item.tstReqStatCd in listOf("RQST_F", "RQST_C")) {
                 throw UserDefinedException("ITEM_DELETE_LOCKED", "삭제할 수 없는 상태의 검사항목입니다. (${item.tstReqStatCd})")
             }
         }
