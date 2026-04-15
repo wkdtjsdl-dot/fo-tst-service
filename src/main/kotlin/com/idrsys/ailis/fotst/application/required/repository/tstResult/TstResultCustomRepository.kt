@@ -18,4 +18,5 @@ interface TstResultCustomRepository {
     suspend fun findSubResults(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): List<TstResultSubRstItem>
     suspend fun findAllForCsv(param: TstResultSearchParam): List<TstResultCsvItem>
     suspend fun findTstItemOptions(param: TstResultSearchParam): List<TstResultTstItemOption>
+    suspend fun findFileNmPatternByCustCd(custCd: String): String?
 }

@@ -16,6 +16,7 @@ import com.idrsys.ailis.fotst.application.dto.request.tstResult.TstResultSearchP
 import com.idrsys.ailis.fotst.application.required.repository.tstResult.TstResultCustomRepository
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.fotst.generated.jooq.tables.RbsPatient.RBS_PATIENT
+import com.idrsys.ailis.fotst.generated.jooq.tables.TbsFileNmPattern.TBS_FILE_NM_PATTERN
 import com.idrsys.ailis.fotst.generated.jooq.tables.TbsTstReport.TBS_TST_REPORT
 import com.idrsys.ailis.fotst.generated.jooq.tables.TbsTstSubRst.TBS_TST_SUB_RST
 import kotlinx.coroutines.flow.toList
@@ -259,5 +260,33 @@ class TstResultCustomRepositoryImpl(
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
         return sql.map { row, _ -> row.toTstResultTstItemOption() }.all().asFlow().toList()
+    }
+
+    override suspend fun findFileNmPatternByCustCd(custCd: String): String? {
+        val custQuery = dslContext
+            .select(TBS_FILE_NM_PATTERN.PATTERN)
+            .from(TBS_FILE_NM_PATTERN)
+            .where(TBS_FILE_NM_PATTERN.CUST_CD.eq(custCd))
+
+        var sql = databaseClient.sql(custQuery.sql)
+        custQuery.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+        val custPattern = sql
+            .map { row, _ -> row.get("pattern", String::class.java) }
+            .one()
+            .awaitSingleOrNull()
+
+        if (custPattern != null) return custPattern
+
+        val defaultQuery = dslContext
+            .select(TBS_FILE_NM_PATTERN.PATTERN)
+            .from(TBS_FILE_NM_PATTERN)
+            .where(TBS_FILE_NM_PATTERN.CUST_CD.isNull)
+
+        var defaultSql = databaseClient.sql(defaultQuery.sql)
+        defaultQuery.bindValues.forEachIndexed { i, v -> defaultSql = defaultSql.bind(i, v) }
+        return defaultSql
+            .map { row, _ -> row.get("pattern", String::class.java) }
+            .one()
+            .awaitSingleOrNull()
     }
 }
