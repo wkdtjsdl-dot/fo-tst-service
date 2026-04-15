@@ -1,6 +1,7 @@
 package com.idrsys.ailis.fotst.adapter.web
 
 import com.idrsys.ailis.fotst.application.dto.request.tstResult.TstResultSearchParam
+import com.idrsys.ailis.fotst.application.dto.response.FileNmPatternResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultCsvResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultDetailResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultListResponse
@@ -87,5 +88,13 @@ class TstResultController(
         @RequestHeader("X-Auth-CustCd") @Parameter(hidden = true) custCd: String,
     ): List<TstResultTstItemOptionResponse> {
         return tstResultUseCase.getTstItemOptions(searchParam.copy(directAcctCd = custCd))
+    }
+
+    @GetMapping("/file-name-pattern")
+    @Operation(summary = "getFileNmPattern", description = "거래처별 다운로드 파일명 패턴 조회")
+    suspend fun getFileNmPattern(
+        @RequestHeader("X-Auth-CustCd") @Parameter(hidden = true) custCd: String,
+    ): FileNmPatternResponse {
+        return tstResultUseCase.getFileNmPattern(custCd)
     }
 }

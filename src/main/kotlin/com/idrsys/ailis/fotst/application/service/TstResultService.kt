@@ -1,6 +1,7 @@
 package com.idrsys.ailis.fotst.application.service
 
 import com.idrsys.ailis.fotst.application.dto.request.tstResult.TstResultSearchParam
+import com.idrsys.ailis.fotst.application.dto.response.FileNmPatternResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultCsvResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultDetailResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultListResponse
@@ -158,5 +159,11 @@ class TstResultService(
                 tstNm = it.tstNm,
             )
         }
+    }
+
+    override suspend fun getFileNmPattern(custCd: String): FileNmPatternResponse {
+        val pattern = tstResultCustomRepository.findFileNmPatternByCustCd(custCd)
+            ?: "{tstReqDtFormatted}_{reqNo}.{ext}"
+        return FileNmPatternResponse(pattern = pattern)
     }
 }

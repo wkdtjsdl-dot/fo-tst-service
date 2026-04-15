@@ -28,26 +28,40 @@ class ExcelTransformService(
             val cellValue = rowData.cells[colIdx]
             if (cellValue.isNullOrBlank()) continue
 
-            val (finalValue, validationError) = validateAndNormalize(
-                cellValue,
-                fieldInfo.ifFieldExps,
-                fieldInfo.ifFieldNm ?: "필드"
-            )
-
-            if (validationError != null) errors.add(validationError)
+            val fieldName = fieldInfo.ifFieldNm ?: "필드"
 
             when (fieldInfo.colType) {
                 "CT_DIRECT" -> {
-                    fieldInfo.targetPath?.let { path ->
-                        setNestedValue(payload, path, finalValue)
+                    val path = fieldInfo.targetPath ?: continue
+                    if (path.contains('|')) {
+                        val paths = path.split('|')
+                        val groups = extractRegexGroups(cellValue, fieldInfo.ifFieldExps)
+                        if (groups.isEmpty()) {
+                            errors.add("${fieldName}의 데이터가 잘못되었습니다.")
+                        } else {
+                            paths.forEachIndexed { i, p ->
+                                val groupVal = groups.getOrNull(i)
+                                if (!groupVal.isNullOrBlank()) setNestedValue(payload, p, groupVal)
+                            }
+                        }
+                    } else {
+                        val (finalValue, validationError) = validateAndNormalize(cellValue, fieldInfo.ifFieldExps, fieldName)
+                        if (validationError != null) errors.add(validationError)
+                        val existing = getNestedValue(payload, path)
+                        val merged = if (existing != null) "$existing\n$finalValue" else finalValue
+                        setNestedValue(payload, path, merged)
                     }
                 }
                 "CT_REF" -> {
+                    val (finalValue, validationError) = validateAndNormalize(cellValue, fieldInfo.ifFieldExps, fieldName)
+                    if (validationError != null) errors.add(validationError)
                     fieldInfo.statDtlCd?.let { refCd ->
                         refItems.add(mapOf("refCd" to refCd, "refCont" to finalValue))
                     }
                 }
                 "CT_TST" -> {
+                    val (finalValue, validationError) = validateAndNormalize(cellValue, fieldInfo.ifFieldExps, fieldName)
+                    if (validationError != null) errors.add(validationError)
                     tstItems.add(mapOf("tstCd" to finalValue, "spcmCd" to ""))
                 }
             }
@@ -70,9 +84,26 @@ class ExcelTransformService(
     ): Pair<String, String?> {
         if (ifFieldExps.isNullOrBlank()) return Pair(value, null)
 
+        val cleanedExps = ifFieldExps.trim()
+
+        // 키-값 매핑 형식: "A→B,C→D" — 값 변환에 사용 (예: M→GD_M,F→GD_F)
+        if (cleanedExps.contains('→')) {
+            val mappings = cleanedExps.split(',').mapNotNull { entry ->
+                val parts = entry.split('→')
+                if (parts.size == 2) parts[0].trim() to parts[1].trim() else null
+            }.toMap()
+            val trimmedValue = value.trim()
+            val mapped = mappings[trimmedValue]
+            return if (mapped != null) {
+                Pair(mapped, null)
+            } else {
+                Pair(value, "${fieldName}의 값($trimmedValue)이 허용된 값이 아닙니다.")
+            }
+        }
+
+        // 정규식 패턴
         return try {
-            val cleanedPattern = ifFieldExps.trim()
-            val regex = Regex(cleanedPattern)
+            val regex = Regex(cleanedExps)
             val trimmedValue = value.trim()
             val matchResult = regex.find(trimmedValue)
 
@@ -88,9 +119,30 @@ class ExcelTransformService(
                 Pair(value, "${fieldName}의 데이터가 잘못되었습니다.")
             }
         } catch (e: Exception) {
-            log.warn("정규식 처리 오류 (필드: $fieldName, 패턴: $ifFieldExps): ${e.message}")
+            log.warn("정규식 처리 오류 (필드: $fieldName, 패턴: $cleanedExps): ${e.message}")
             Pair(value, "${fieldName}의 데이터 검증 중 오류가 발생했습니다.")
         }
+    }
+
+    private fun extractRegexGroups(value: String, pattern: String?): List<String> {
+        if (pattern.isNullOrBlank()) return listOf(value)
+        return try {
+            val matchResult = Regex(pattern.trim()).find(value.trim()) ?: return emptyList()
+            matchResult.groupValues.drop(1).filter { it.isNotEmpty() }
+        } catch (e: Exception) {
+            log.warn("정규식 캡처 오류 (패턴: $pattern): ${e.message}")
+            emptyList()
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun getNestedValue(map: Map<String, Any?>, path: String): Any? {
+        val parts = path.split(".")
+        var current: Map<String, Any?> = map
+        for (i in 0 until parts.size - 1) {
+            current = (current[parts[i]] as? Map<String, Any?>) ?: return null
+        }
+        return current[parts.last()]
     }
 
     @Suppress("UNCHECKED_CAST")

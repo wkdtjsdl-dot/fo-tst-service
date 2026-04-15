@@ -1,6 +1,7 @@
 package com.idrsys.ailis.fotst.application.usecase
 
 import com.idrsys.ailis.fotst.application.dto.request.tstResult.TstResultSearchParam
+import com.idrsys.ailis.fotst.application.dto.response.FileNmPatternResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultCsvResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultDetailResponse
 import com.idrsys.ailis.fotst.application.dto.response.TstResultListResponse
@@ -18,4 +19,5 @@ interface TstResultUseCase {
     suspend fun getSubResults(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): List<TstResultSubRstResponse>
     suspend fun getCsvData(param: TstResultSearchParam): List<TstResultCsvResponse>
     suspend fun getTstItemOptions(param: TstResultSearchParam): List<TstResultTstItemOptionResponse>
+    suspend fun getFileNmPattern(custCd: String): FileNmPatternResponse
 }
