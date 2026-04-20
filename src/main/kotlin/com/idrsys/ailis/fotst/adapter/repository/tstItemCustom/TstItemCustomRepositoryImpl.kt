@@ -1,8 +1,10 @@
 package com.idrsys.ailis.fotst.adapter.repository.tstItemCustom
 
+import com.idrsys.ailis.fotst.application.dto.query.TatInfo
 import com.idrsys.ailis.fotst.application.required.external.SalesServicePort
 import com.idrsys.ailis.fotst.application.required.repository.tstItemCustom.TstItemCustomRepository
 import com.idrsys.ailis.fotst.domain.model.RbsTstItem
+import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARGE
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
@@ -67,6 +69,41 @@ class TstItemCustomRepositoryImpl(
                 }
             }
         }
+    }
+
+    override suspend fun findTatInfoMap(tstCds: List<String>, tstReqDt: LocalDate): Map<String, TatInfo> {
+        if (tstCds.isEmpty()) return emptyMap()
+
+        val query = dslContext
+            .select(
+                BTS_ITEM.TST_CD,
+                BTS_ITEM.TST_TATDAY,
+                BTS_ITEM.TST_DAYWEEK
+            )
+            .distinctOn(BTS_ITEM.TST_CD)
+            .from(BTS_ITEM)
+            .where(BTS_ITEM.TST_CD.`in`(tstCds))
+            .and(BTS_ITEM.USE_YN.isTrue)
+            .and(BTS_ITEM.TST_DAYWEEK.isNotNull)
+            .and(BTS_ITEM.TST_TATDAY.isNotNull)
+            .and(BTS_ITEM.START_DT.lessOrEqual(tstReqDt))
+            .and(BTS_ITEM.END_DT.greaterOrEqual(tstReqDt))
+            .orderBy(BTS_ITEM.TST_CD.asc(), BTS_ITEM.START_DT.desc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ ->
+                val tstCd = row.get("tst_cd", String::class.java)!!
+                val tatday = row.get("tst_tatday", Integer::class.java)!!.toInt()
+                val dayweek = row.get("tst_dayweek", String::class.java)!!
+                tstCd to TatInfo(tstTatday = tatday, tstDayweek = dayweek)
+            }
+            .all()
+            .asFlow()
+            .toList()
+            .toMap()
     }
 
     private suspend fun fetchActiveCharges(tstCds: List<String>): Map<String, StandardChargeInfo> {

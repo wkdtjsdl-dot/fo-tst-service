@@ -162,8 +162,11 @@ class TstResultService(
     }
 
     override suspend fun getFileNmPattern(custCd: String): FileNmPatternResponse {
-        val pattern = tstResultCustomRepository.findFileNmPatternByCustCd(custCd)
-            ?: "{tstReqDtFormatted}_{reqNo}.{ext}"
-        return FileNmPatternResponse(pattern = pattern)
+        val record = tstResultCustomRepository.findFileNmPatternByCustCd(custCd)
+        return FileNmPatternResponse(
+            pattern = record?.pattern ?: "{tstReqDtFormatted}_{reqNo}.{ext}",
+            singleZipPattern = record?.singleZipPattern ?: "{hospChartNo}_{tstReqDtFormatted}_{tstCd}",
+            batchZipPattern = record?.batchZipPattern ?: "{startDt}_{endDt}",
+        )
     }
 }

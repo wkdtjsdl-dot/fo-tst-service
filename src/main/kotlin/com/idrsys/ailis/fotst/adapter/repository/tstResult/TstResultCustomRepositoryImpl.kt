@@ -6,6 +6,7 @@ import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultMasterItem
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultPatientDetail
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultSubRstItem
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTstResultTstItemOption
+import com.idrsys.ailis.fotst.application.dto.query.FileNmPatternRecord
 import com.idrsys.ailis.fotst.application.dto.query.TstResultCsvItem
 import com.idrsys.ailis.fotst.application.dto.query.TstResultListInfo
 import com.idrsys.ailis.fotst.application.dto.query.TstResultMasterItem
@@ -262,30 +263,48 @@ class TstResultCustomRepositoryImpl(
         return sql.map { row, _ -> row.toTstResultTstItemOption() }.all().asFlow().toList()
     }
 
-    override suspend fun findFileNmPatternByCustCd(custCd: String): String? {
+    override suspend fun findFileNmPatternByCustCd(custCd: String): FileNmPatternRecord? {
+        val selectFields = listOf(
+            TBS_FILE_NM_PATTERN.PATTERN,
+            TBS_FILE_NM_PATTERN.SINGLE_ZIP_PATTERN,
+            TBS_FILE_NM_PATTERN.BATCH_ZIP_PATTERN,
+        )
+
         val custQuery = dslContext
-            .select(TBS_FILE_NM_PATTERN.PATTERN)
+            .select(selectFields)
             .from(TBS_FILE_NM_PATTERN)
             .where(TBS_FILE_NM_PATTERN.CUST_CD.eq(custCd))
 
         var sql = databaseClient.sql(custQuery.sql)
         custQuery.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
-        val custPattern = sql
-            .map { row, _ -> row.get("pattern", String::class.java) }
+        val custRecord = sql
+            .map { row, _ ->
+                FileNmPatternRecord(
+                    pattern = row.get("pattern", String::class.java),
+                    singleZipPattern = row.get("single_zip_pattern", String::class.java),
+                    batchZipPattern = row.get("batch_zip_pattern", String::class.java),
+                )
+            }
             .one()
             .awaitSingleOrNull()
 
-        if (custPattern != null) return custPattern
+        if (custRecord != null) return custRecord
 
         val defaultQuery = dslContext
-            .select(TBS_FILE_NM_PATTERN.PATTERN)
+            .select(selectFields)
             .from(TBS_FILE_NM_PATTERN)
             .where(TBS_FILE_NM_PATTERN.CUST_CD.isNull)
 
         var defaultSql = databaseClient.sql(defaultQuery.sql)
         defaultQuery.bindValues.forEachIndexed { i, v -> defaultSql = defaultSql.bind(i, v) }
         return defaultSql
-            .map { row, _ -> row.get("pattern", String::class.java) }
+            .map { row, _ ->
+                FileNmPatternRecord(
+                    pattern = row.get("pattern", String::class.java),
+                    singleZipPattern = row.get("single_zip_pattern", String::class.java),
+                    batchZipPattern = row.get("batch_zip_pattern", String::class.java),
+                )
+            }
             .one()
             .awaitSingleOrNull()
     }

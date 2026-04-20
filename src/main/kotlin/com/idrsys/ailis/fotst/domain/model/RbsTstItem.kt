@@ -42,6 +42,7 @@ class RbsTstItem(
     closingUser: String? = null,
     awbCom: String? = null,
     awbNo: String? = null,
+    tstTatDt: LocalDate? = null,
     creator: String,
     createDtime: LocalDateTime,
     updater: String,
@@ -174,6 +175,10 @@ class RbsTstItem(
     var awbNo: String? = awbNo
         private set
 
+    @Column("tst_tat_dt")
+    var tstTatDt: LocalDate? = tstTatDt
+        private set
+
     @Column("creator")
     var creator: String = creator
         private set
@@ -189,6 +194,10 @@ class RbsTstItem(
     @Column("update_dtime")
     var updateDtime: LocalDateTime = updateDtime
         private set
+
+    internal fun applyTatDt(tatDt: LocalDate) {
+        this.tstTatDt = tatDt
+    }
 
     internal fun applyCharges(
         stndPrice: BigDecimal,

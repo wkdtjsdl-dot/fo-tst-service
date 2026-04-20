@@ -1,5 +1,6 @@
 package com.idrsys.ailis.fotst.application.required.repository.tstResult
 
+import com.idrsys.ailis.fotst.application.dto.query.FileNmPatternRecord
 import com.idrsys.ailis.fotst.application.dto.query.TstResultCsvItem
 import com.idrsys.ailis.fotst.application.dto.query.TstResultListInfo
 import com.idrsys.ailis.fotst.application.dto.query.TstResultMasterItem
@@ -18,5 +19,5 @@ interface TstResultCustomRepository {
     suspend fun findSubResults(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): List<TstResultSubRstItem>
     suspend fun findAllForCsv(param: TstResultSearchParam): List<TstResultCsvItem>
     suspend fun findTstItemOptions(param: TstResultSearchParam): List<TstResultTstItemOption>
-    suspend fun findFileNmPatternByCustCd(custCd: String): String?
+    suspend fun findFileNmPatternByCustCd(custCd: String): FileNmPatternRecord?
 }
