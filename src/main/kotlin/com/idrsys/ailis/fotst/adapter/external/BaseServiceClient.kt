@@ -3,11 +3,14 @@ package com.idrsys.ailis.fotst.adapter.external
 import com.idrsys.ailis.fotst.application.dto.response.inner.AttachedFileGroupResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.BaseAttachedFileResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.BaseDepartmentResponse
+import com.idrsys.ailis.fotst.application.dto.response.inner.BaseHolyYearResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.BaseUserAutoCompleteResponse
 import com.idrsys.ailis.fotst.application.dto.response.inner.BaseUserResponse
 import com.idrsys.ailis.fotst.application.required.external.BaseServicePort
 import com.idrsys.ailis.fotst.infrastructure.config.AppConfig
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactor.awaitSingle
+import kotlinx.coroutines.reactive.asFlow
 import org.springframework.core.io.buffer.DataBufferUtils
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
@@ -137,6 +140,27 @@ class BaseServiceClient(
                 .awaitBodilessEntity()
         } catch (ex: Exception) {
             throw ex
+        }
+    }
+
+    override suspend fun getHolyYears(years: List<Int>): List<BaseHolyYearResponse> {
+        return years.distinct().flatMap { year ->
+            try {
+                client.get()
+                    .uri { uriBuilder ->
+                        uriBuilder
+                            .path("/api/holy-year")
+                            .queryParam("applyYear", year.toString())
+                            .queryParam("useYn", "true")
+                            .build()
+                    }
+                    .retrieve()
+                    .bodyToFlux<BaseHolyYearResponse>()
+                    .asFlow()
+                    .toList()
+            } catch (ex: Exception) {
+                emptyList()
+            }
         }
     }
 }

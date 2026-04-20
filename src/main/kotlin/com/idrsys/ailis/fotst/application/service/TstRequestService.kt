@@ -59,6 +59,7 @@ class TstRequestService(
     private val salesServicePort: SalesServicePort,
     private val baseServicePort: BaseServicePort,
     private val reqNoMstRepository: ReqNoMstRepository,
+    private val tstItemTatApplyService: TstItemTatApplyService,
 ) : TstRequestUseCase {
 
     @Transactional
@@ -126,6 +127,7 @@ class TstRequestService(
 
         if (tstItems.isNotEmpty()) {
             tstItemCustomRepository.fetchAndApplyCharges(tstItems, command.custCd, command.tstReqDt)
+            tstItemTatApplyService.applyTatDt(tstItems, command.tstReqDt)
             rbsTstItemRepository.saveAll(tstItems)
         }
 
@@ -366,6 +368,7 @@ class TstRequestService(
         }
         if (tstItems.isNotEmpty()) {
             tstItemCustomRepository.fetchAndApplyCharges(tstItems, patient.custCd, patient.tstReqDt)
+            tstItemTatApplyService.applyTatDt(tstItems, patient.tstReqDt)
             rbsTstItemRepository.saveAll(tstItems)
         }
 

@@ -57,3 +57,9 @@ data class TstResultTstItemOption(
     val tstCd: String,
     val tstNm: String,
 )
+
+data class FileNmPatternRecord(
+    val pattern: String?,
+    val singleZipPattern: String?,
+    val batchZipPattern: String?,
+)
