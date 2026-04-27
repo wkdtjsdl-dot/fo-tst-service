@@ -27,6 +27,8 @@ data class ExcelReqInfoRegisterCommand(
     @field:NotBlank
     val tstReqDivCd: String = "RQDV_NR",
     @field:NotBlank
+    val tstReqStatCd: String = "RQST_S",
+    @field:NotBlank
     val reportLanCd: String = "LG_KO",
     @field:Valid
     @field:NotNull

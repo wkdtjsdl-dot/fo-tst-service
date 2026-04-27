@@ -132,7 +132,7 @@ class ExcelReqInfoService(
             tstReqNo = tstReqNo,
             tstReqPathCd = "RITP_HPEX",
             tstReqDivCd = command.tstReqDivCd,
-            tstReqStatCd = "RQST_S",
+            tstReqStatCd = command.tstReqStatCd,
             patNm = command.patNm,
             patRrn1 = command.patRrn1,
             patGenderCd = command.patGenderCd,
