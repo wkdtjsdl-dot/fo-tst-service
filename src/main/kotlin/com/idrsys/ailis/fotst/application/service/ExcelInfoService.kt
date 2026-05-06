@@ -5,6 +5,7 @@ import com.fasterxml.jackson.module.kotlin.readValue
 import com.idrsys.ailis.fotst.application.dto.request.excelInfo.ExcelInfoDeleteCommand
 import com.idrsys.ailis.fotst.application.dto.request.excelInfo.ExcelInfoSearchParam
 import com.idrsys.ailis.fotst.application.dto.request.excelInfo.ExcelProcessUploadCommand
+import com.idrsys.ailis.fotst.application.dto.response.ErrEntry
 import com.idrsys.ailis.fotst.application.dto.response.ExcelInfoDeleteResponse
 import com.idrsys.ailis.fotst.application.dto.response.ExcelInfoListResponse
 import com.idrsys.ailis.fotst.application.dto.response.ExcelProcessSummary
@@ -124,16 +125,18 @@ class ExcelInfoService(
 
         val reqInfos = transformResults.map { (row, result) ->
             var procStatCd = result.procStatCd
-            var errMsg = result.errMsg
+            val errEntries = (result.errEntries ?: emptyList()).toMutableList()
 
             val rowTstCodes = rowTstCodeMap[row.rowNo] ?: emptyList()
             val invalidRowCodes = rowTstCodes.filter { it in invalidCodes }
 
             if (invalidRowCodes.isNotEmpty()) {
-                val tstCodeError = "검사코드 매핑 오류: ${invalidRowCodes.joinToString(", ")}"
+                val codes = invalidRowCodes.joinToString(", ")
+                errEntries.add(ErrEntry("TEST_CODE_MAPPING", "검사코드 매핑 오류: $codes", listOf(codes)))
                 procStatCd = "ERROR"
-                errMsg = if (errMsg.isNullOrBlank()) tstCodeError else "$errMsg; $tstCodeError"
             }
+
+            val errMsg = if (errEntries.isEmpty()) null else objectMapper.writeValueAsString(errEntries)
 
             if (procStatCd == "VALID_OK") successCount++ else failCount++
 

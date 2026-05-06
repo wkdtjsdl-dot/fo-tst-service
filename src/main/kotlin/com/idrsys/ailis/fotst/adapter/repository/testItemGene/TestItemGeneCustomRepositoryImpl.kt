@@ -17,6 +17,7 @@ import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.SelectLimitStep
+import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
@@ -68,11 +69,20 @@ class TestItemGeneCustomRepositoryImpl(
     override suspend fun findFoGenes(keyword: String?, pageable: Pageable): List<FoGeneSimpleInfo> {
         val conditions = buildGeneConditions(keyword)
 
+        val relevanceOrder = keyword?.takeIf { it.isNotBlank() }?.let { kw ->
+            DSL.case_()
+                .`when`(BBS_GENE.GENE_CD.equalIgnoreCase(kw), DSL.inline(1))
+                .`when`(BBS_GENE.GENE_CD.likeIgnoreCase("$kw%"), DSL.inline(2))
+                .`when`(BBS_GENE.GENE_CD.likeIgnoreCase("%$kw%"), DSL.inline(3))
+                .otherwise(DSL.inline(4))
+                .asc()
+        }
+
         val query = dslContext
             .select(BBS_GENE.GENE_CD, BBS_GENE.GENE_NM)
             .from(BBS_GENE)
             .where(conditions)
-            .orderBy(BBS_GENE.SORT_ORDER.asc().nullsLast(), BBS_GENE.GENE_CD.asc())
+            .orderBy(listOfNotNull(relevanceOrder, BBS_GENE.SORT_ORDER.asc().nullsLast(), BBS_GENE.GENE_CD.asc()))
             .let { applyPaging(it, pageable) }
 
         var sql = databaseClient.sql(query.sql)
@@ -105,7 +115,8 @@ class TestItemGeneCustomRepositoryImpl(
     private fun buildGeneConditions(keyword: String?): List<Condition> {
         val conds = mutableListOf<Condition>()
         keyword?.takeIf { it.isNotBlank() }?.let {
-            conds += BBS_GENE.GENE_CD.like("%$it%")
+            conds += BBS_GENE.GENE_CD.likeIgnoreCase("%$it%")
+                .or(BBS_GENE.GENE_NM.likeIgnoreCase("%$it%"))
         }
         return conds
     }

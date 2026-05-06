@@ -1,6 +1,7 @@
 package com.idrsys.ailis.fotst.application.service
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.idrsys.ailis.fotst.application.dto.response.ErrEntry
 import com.idrsys.ailis.fotst.application.dto.response.TransformResult
 import com.idrsys.ailis.fotst.application.dto.response.external.SalesIfFieldInfoResponse
 import org.slf4j.LoggerFactory
@@ -19,7 +20,7 @@ class ExcelTransformService(
         val payload = mutableMapOf<String, Any?>()
         val tstItems = mutableListOf<Map<String, String>>()
         val refItems = mutableListOf<Map<String, String>>()
-        val errors = mutableListOf<String>()
+        val errors = mutableListOf<ErrEntry>()
 
         for (fieldInfo in fieldInfos) {
             val colIdx = fieldInfo.colIdx
@@ -37,7 +38,7 @@ class ExcelTransformService(
                         val paths = path.split('|')
                         val groups = extractRegexGroups(cellValue, fieldInfo.ifFieldExps)
                         if (groups.isEmpty()) {
-                            errors.add("${fieldName}의 데이터가 잘못되었습니다.")
+                            errors.add(ErrEntry("INVALID_DATA", "${fieldName}의 데이터가 잘못되었습니다.", listOf(fieldName)))
                         } else {
                             paths.forEachIndexed { i, p ->
                                 val groupVal = groups.getOrNull(i)
@@ -72,16 +73,16 @@ class ExcelTransformService(
 
         val payloadJson = objectMapper.writeValueAsString(payload)
         val procStatCd = if (errors.isEmpty()) "VALID_OK" else "VALID_FAIL"
-        val errMsg = if (errors.isEmpty()) null else errors.joinToString("; ")
+        val errEntries = if (errors.isEmpty()) null else errors
 
-        return TransformResult(payloadJson, procStatCd, errMsg)
+        return TransformResult(payloadJson, procStatCd, errEntries)
     }
 
     private fun validateAndNormalize(
         value: String,
         ifFieldExps: String?,
         fieldName: String
-    ): Pair<String, String?> {
+    ): Pair<String, ErrEntry?> {
         if (ifFieldExps.isNullOrBlank()) return Pair(value, null)
 
         val cleanedExps = ifFieldExps.trim()
@@ -97,7 +98,7 @@ class ExcelTransformService(
             return if (mapped != null) {
                 Pair(mapped, null)
             } else {
-                Pair(value, "${fieldName}의 값($trimmedValue)이 허용된 값이 아닙니다.")
+                Pair(value, ErrEntry("INVALID_VALUE", "${fieldName}의 값($trimmedValue)이 허용된 값이 아닙니다.", listOf(fieldName, trimmedValue)))
             }
         }
 
@@ -116,11 +117,11 @@ class ExcelTransformService(
                 }
                 Pair(normalizedValue, null)
             } else {
-                Pair(value, "${fieldName}의 데이터가 잘못되었습니다.")
+                Pair(value, ErrEntry("INVALID_DATA", "${fieldName}의 데이터가 잘못되었습니다.", listOf(fieldName)))
             }
         } catch (e: Exception) {
             log.warn("정규식 처리 오류 (필드: $fieldName, 패턴: $cleanedExps): ${e.message}")
-            Pair(value, "${fieldName}의 데이터 검증 중 오류가 발생했습니다.")
+            Pair(value, ErrEntry("VALIDATION_FAILED", "${fieldName}의 데이터 검증 중 오류가 발생했습니다.", listOf(fieldName)))
         }
     }
 

@@ -26,8 +26,14 @@ data class ExcelInfoListResponse(
     val excelInfoId: String
 )
 
+data class ErrEntry(
+    val code: String,
+    val msg: String,
+    val args: List<String>
+)
+
 data class TransformResult(
     val payload: String,
     val procStatCd: String,
-    val errMsg: String?
+    val errEntries: List<ErrEntry>?
 )
