@@ -28,6 +28,7 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Query
 import org.jooq.SelectLimitStep
+import org.jooq.SortField
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
@@ -69,23 +70,43 @@ class TstResultCustomRepositoryImpl(
     override suspend fun findList(param: TstResultSearchParam, pageable: Pageable): List<TstResultListInfo> {
         val conditions = buildConditions(param)
 
-        val query = dslContext
+        val inner = dslContext
             .select(
                 TBS_TST_REPORT.TST_REQ_DT.`as`("tst_req_dt"),
                 TBS_TST_REPORT.TST_REQ_NO.`as`("tst_req_no"),
-                TBS_TST_REPORT.DELIVERY_YN,
-                RBS_PATIENT.PAT_NM,
-                RBS_PATIENT.PAT_BDAY,
-                RBS_PATIENT.PAT_GENDER_CD,
-                RBS_PATIENT.HOSP_CHART_NO,
-                RBS_PATIENT.MEDI_SBJT_NM,
-                RBS_PATIENT.TST_REQ_STAT_CD,
+                TBS_TST_REPORT.DELIVERY_YN.`as`("delivery_yn"),
+                RBS_PATIENT.PAT_NM.`as`("pat_nm"),
+                RBS_PATIENT.PAT_BDAY.`as`("pat_bday"),
+                RBS_PATIENT.PAT_GENDER_CD.`as`("pat_gender_cd"),
+                RBS_PATIENT.HOSP_CHART_NO.`as`("hosp_chart_no"),
+                RBS_PATIENT.MEDI_SBJT_NM.`as`("medi_sbjt_nm"),
+                RBS_PATIENT.TST_REQ_STAT_CD.`as`("tst_req_stat_cd"),
+                DSL.rowNumber()
+                    .over()
+                    .partitionBy(TBS_TST_REPORT.TST_REQ_DT, TBS_TST_REPORT.TST_REQ_NO)
+                    .orderBy(TBS_TST_REPORT.TST_REQ_DT.desc())
+                    .`as`("rn"),
             )
-            .distinctOn(TBS_TST_REPORT.TST_REQ_DT, TBS_TST_REPORT.TST_REQ_NO)
             .from(TBS_TST_REPORT)
             .join(RBS_PATIENT).on(joinCondition)
             .where(conditions)
-            .orderBy(TBS_TST_REPORT.TST_REQ_DT.desc(), TBS_TST_REPORT.TST_REQ_NO.desc())
+            .asTable("t")
+
+        val query = dslContext
+            .select(
+                DSL.field("tst_req_dt"),
+                DSL.field("tst_req_no"),
+                DSL.field("delivery_yn"),
+                DSL.field("pat_nm"),
+                DSL.field("pat_bday"),
+                DSL.field("pat_gender_cd"),
+                DSL.field("hosp_chart_no"),
+                DSL.field("medi_sbjt_nm"),
+                DSL.field("tst_req_stat_cd"),
+            )
+            .from(inner)
+            .where(DSL.field("rn", Int::class.java).eq(1))
+            .orderBy(buildOrderFields(param.sortField, param.sortDir))
             .let { applyPaging(it, pageable) }
 
         var sql = databaseClient.sql(query.sql)
@@ -217,6 +238,21 @@ class TstResultCustomRepositoryImpl(
         return sql.map { row, _ -> row.toTstResultCsvItem() }.all().asFlow().toList()
     }
 
+    private fun buildOrderFields(sortField: String?, sortDir: String?): List<SortField<*>> {
+        val isAsc = sortDir == "asc"
+        val colName = when (sortField) {
+            "patNm"        -> "pat_nm"
+            "hospChartNo"  -> "hosp_chart_no"
+            "patBday"      -> "pat_bday"
+            "mediSbjtNm"   -> "medi_sbjt_nm"
+            "tstReqStatCd" -> "tst_req_stat_cd"
+            else           -> "tst_req_dt"
+        }
+        val primary   = if (isAsc) DSL.field(colName).asc()    else DSL.field(colName).desc()
+        val secondary = if (isAsc) DSL.field("tst_req_no").asc() else DSL.field("tst_req_no").desc()
+        return listOf(primary, secondary)
+    }
+
     private fun buildConditions(param: TstResultSearchParam): List<Condition> {
         val conds = mutableListOf<Condition>()
         param.tstReqNo?.let { conds += TBS_TST_REPORT.TST_REQ_NO.eq(it) }
@@ -240,6 +276,29 @@ class TstResultCustomRepositoryImpl(
         }
         param.tstCd?.takeIf { it.isNotBlank() }?.let {
             conds += TBS_TST_REPORT.TST_CD.eq(it)
+        }
+        param.patNm?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.PAT_NM.containsIgnoreCase(it)
+        }
+        param.hospChartNo?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.HOSP_CHART_NO.containsIgnoreCase(it)
+        }
+        param.patBday?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.PAT_BDAY.eq(LocalDate.parse(it))
+        }
+        param.drNm?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.DR_NM.containsIgnoreCase(it)
+        }
+        param.mediSbjtNm?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.MEDI_SBJT_NM.containsIgnoreCase(it)
+        }
+        param.insuCd?.takeIf { it.isNotBlank() }?.let {
+            conds += DSL.exists(
+                dslContext.selectOne()
+                    .from(BTS_ITEM)
+                    .where(BTS_ITEM.TST_CD.eq(TBS_TST_REPORT.TST_CD))
+                    .and(BTS_ITEM.INSU_CD.containsIgnoreCase(it))
+            )
         }
         return conds
     }
