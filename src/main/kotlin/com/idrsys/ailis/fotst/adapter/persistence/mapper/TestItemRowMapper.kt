@@ -4,6 +4,7 @@ import com.idrsys.ailis.fotst.domain.model.StandardCharge
 import com.idrsys.ailis.fotst.domain.model.TestItem
 import com.idrsys.ailis.fotst.domain.model.TestItemSpecimen
 import io.r2dbc.spi.Row
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -55,17 +56,17 @@ internal fun Row.toStandardCharge(): StandardCharge {
         applyEndDt = this.get("apply_end_dt", LocalDate::class.java)!!,
         insuCd = this.get("insu_cd", String::class.java),
         insuCateNo = this.get("insu_cate_no", String::class.java),
-        relatValuePoint = this.get("relat_value_point", java.lang.Double::class.java)?.toDouble(),
-        insurePrice = this.get("insure_price", java.lang.Double::class.java)!!.toDouble(),
-        qladCharge = this.get("qlad_charge", java.lang.Double::class.java)!!.toDouble(),
-        stndPrice = this.get("stnd_price", java.lang.Double::class.java)!!.toDouble(),
-        lowestCharge = this.get("lowest_charge", java.lang.Double::class.java)!!.toDouble(),
+        relatValuePoint = this.get("relat_value_point", BigDecimal::class.java),
+        insurePrice = this.get("insure_price", BigDecimal::class.java)!!,
+        qladCharge = this.get("qlad_charge", BigDecimal::class.java)!!,
+        stndPrice = this.get("stnd_price", BigDecimal::class.java)!!,
+        lowestCharge = this.get("lowest_charge", BigDecimal::class.java)!!,
         qladCd = this.get("qlad_cd", String::class.java),
-        relatValueQladPoint = this.get("relat_value_qlad_point", java.lang.Double::class.java)!!.toDouble(),
+        relatValueQladPoint = this.get("relat_value_qlad_point", BigDecimal::class.java)!!,
         outputInsuCd = this.get("output_insu_cd", String::class.java),
-        totalQladCharge = this.get("total_qlad_charge", java.lang.Double::class.java)!!.toDouble(),
-        supval = this.get("supval", java.lang.Double::class.java)!!.toDouble(),
-        addtax = this.get("addtax", java.lang.Double::class.java)!!.toDouble(),
+        totalQladCharge = this.get("total_qlad_charge", BigDecimal::class.java)!!,
+        supval = this.get("supval", BigDecimal::class.java)!!,
+        addtax = this.get("addtax", BigDecimal::class.java)!!,
         creator = this.get("creator", String::class.java)!!,
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!
     )
