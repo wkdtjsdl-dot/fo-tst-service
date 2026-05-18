@@ -19,3 +19,5 @@ data class TestItemGeneSimpleResponse(
 )
 
 data class FoGeneSimpleResponse(val geneCd: String, val geneNm: String?)
+
+data class GeneDiseaseResponse(val diseaseCd: String, val diseaseNm: String?)

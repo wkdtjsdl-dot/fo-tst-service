@@ -5,3 +5,8 @@ data class TestItemGeneSimpleInfo(
     val geneCd: String,
     val geneNm: String?
 )
+
+data class GeneDiseaseInfo(
+    val diseaseCd: String,
+    val diseaseNm: String?
+)

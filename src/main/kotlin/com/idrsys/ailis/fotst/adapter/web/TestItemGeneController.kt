@@ -1,6 +1,7 @@
 package com.idrsys.ailis.fotst.adapter.web
 
 import com.idrsys.ailis.fotst.application.dto.response.FoGeneSimpleResponse
+import com.idrsys.ailis.fotst.application.dto.response.GeneDiseaseResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneSimpleResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSimpleResponse
 import com.idrsys.ailis.fotst.application.usecase.TestItemGeneUseCase
@@ -41,4 +42,10 @@ class TestItemGeneController(
     fun getTestsByGeneCd(
         @PathVariable geneCd: String
     ): Flow<TestItemSimpleResponse> = testItemGeneUseCase.getTestsByGeneCd(geneCd)
+
+    @GetMapping("/fo-gene/{geneCd}/diseases")
+    @Operation(summary = "getDiseasesByGeneCd", description = "유전자별 연관 질환 목록 조회 (fo-ui 유전자 탭)")
+    fun getDiseasesByGeneCd(
+        @PathVariable geneCd: String
+    ): Flow<GeneDiseaseResponse> = testItemGeneUseCase.getDiseasesByGeneCd(geneCd)
 }

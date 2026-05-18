@@ -1,6 +1,7 @@
 package com.idrsys.ailis.fotst.application.service
 
 import com.idrsys.ailis.fotst.application.dto.response.FoGeneSimpleResponse
+import com.idrsys.ailis.fotst.application.dto.response.GeneDiseaseResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemGeneSimpleResponse
 import com.idrsys.ailis.fotst.application.dto.response.TestItemSimpleResponse
 import com.idrsys.ailis.fotst.application.required.repository.testItemGene.TestItemGeneCustomRepository
@@ -38,5 +39,10 @@ class TestItemGeneService(
     override fun getTestsByGeneCd(geneCd: String): Flow<TestItemSimpleResponse> {
         return testItemGeneCustomRepository.findTestsByGeneCd(geneCd)
             .map { testItemMapper.toSimpleResponse(it) }
+    }
+
+    override fun getDiseasesByGeneCd(geneCd: String): Flow<GeneDiseaseResponse> {
+        return testItemGeneCustomRepository.findDiseasesByGeneCd(geneCd)
+            .map { testItemGeneMapper.toGeneDiseaseResponse(it) }
     }
 }

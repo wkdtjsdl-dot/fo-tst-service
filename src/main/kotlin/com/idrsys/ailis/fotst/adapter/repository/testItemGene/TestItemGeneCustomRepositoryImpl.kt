@@ -1,15 +1,19 @@
 package com.idrsys.ailis.fotst.adapter.repository.testItemGene
 
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toFoGeneSimpleInfo
+import com.idrsys.ailis.fotst.adapter.persistence.mapper.toGeneDiseaseInfo
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemGeneSimpleInfo
 import com.idrsys.ailis.fotst.adapter.persistence.mapper.toTestItemSimpleInfo
 import com.idrsys.ailis.fotst.application.dto.query.FoGeneSimpleInfo
+import com.idrsys.ailis.fotst.application.dto.query.GeneDiseaseInfo
 import com.idrsys.ailis.fotst.application.dto.query.TestItemGeneSimpleInfo
 import com.idrsys.ailis.fotst.application.dto.query.TestItemSimpleInfo
 import com.idrsys.ailis.fotst.application.required.repository.testItemGene.TestItemGeneCustomRepository
 import com.idrsys.ailis.fotst.generated.jooq.tables.BbsGene.BBS_GENE
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItemGene.BTS_ITEM_GENE
+import com.idrsys.ailis.fotst.generated.jooq.tables.GeneDisease.GENE_DISEASE
+import com.idrsys.ailis.fotst.generated.jooq.tables.GeneDiseaseRel.GENE_DISEASE_REL
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
@@ -108,6 +112,23 @@ class TestItemGeneCustomRepositoryImpl(
 
         return sql
             .map { row, _ -> row.toTestItemSimpleInfo("tst_nm") }
+            .all()
+            .asFlow()
+    }
+
+    override fun findDiseasesByGeneCd(geneCd: String): Flow<GeneDiseaseInfo> {
+        val query = dslContext
+            .select(GENE_DISEASE.DISEASE_CD, GENE_DISEASE.DISEASE_NM)
+            .from(GENE_DISEASE_REL)
+            .join(GENE_DISEASE).on(GENE_DISEASE_REL.DISEASE_CD.eq(GENE_DISEASE.DISEASE_CD))
+            .where(GENE_DISEASE_REL.GENE_CD.eq(geneCd))
+            .orderBy(GENE_DISEASE.DISEASE_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toGeneDiseaseInfo() }
             .all()
             .asFlow()
     }
