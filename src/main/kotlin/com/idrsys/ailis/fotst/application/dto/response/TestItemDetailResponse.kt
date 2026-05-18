@@ -1,5 +1,7 @@
 package com.idrsys.ailis.fotst.application.dto.response
 
+import java.math.BigDecimal
+
 data class TestItemDetailResponse(
     val tstCd: String,
     val tstNm: String,
@@ -14,7 +16,7 @@ data class TestItemDetailResponse(
     val spcmStbl: String?,
     val caution: String?,
     val specimenInfo: String?,
-    val stndPrice: Double?,
+    val stndPrice: BigDecimal?,
     val cntnFileId: String?,
     val cntnNm: String?
 )

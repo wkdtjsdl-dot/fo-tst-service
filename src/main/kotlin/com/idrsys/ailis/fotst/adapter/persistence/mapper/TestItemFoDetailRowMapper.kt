@@ -2,6 +2,7 @@ package com.idrsys.ailis.fotst.adapter.persistence.mapper
 
 import com.idrsys.ailis.fotst.application.dto.query.TestItemFoDetailInfo
 import io.r2dbc.spi.Row
+import java.math.BigDecimal
 
 internal fun Row.toTestItemFoDetailInfo(): TestItemFoDetailInfo = TestItemFoDetailInfo(
     tstCd = get("tst_cd", String::class.java)!!,
@@ -17,7 +18,7 @@ internal fun Row.toTestItemFoDetailInfo(): TestItemFoDetailInfo = TestItemFoDeta
     spcmStbl = get("spcm_stbl", String::class.java),
     caution = get("caution", String::class.java),
     specimenInfo = get("specimen_info", String::class.java),
-    stndPrice = get("stnd_price", Double::class.java),
+    stndPrice = get("stnd_price", BigDecimal::class.java),
     cntnFileId = get("cntn_file_id", String::class.java),
     cntnNm = get("cntn_nm", String::class.java)
 )
