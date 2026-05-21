@@ -33,4 +33,7 @@ interface TestItemRepository {
     fun findEssentialDocsByTstCd(tstCd: String): Flow<TestItemEssentialDocListResponse>
     fun findFoEssentialDocsByTstCd(tstCd: String): Flow<TestItemEssentialDocFoResponse>
     suspend fun findFoDetail(tstCd: String, lang: String): TestItemFoDetailInfo?
+    suspend fun findLabsTstCds(): List<String>
+    suspend fun countSimpleItemsByTstCds(tstCds: List<String>, searchParam: TestItemSearchParam, lang: String): Long
+    suspend fun findSimpleItemsByTstCds(tstCds: List<String>, searchParam: TestItemSearchParam, pageable: Pageable, lang: String): List<TestItemSimpleInfo>
 }

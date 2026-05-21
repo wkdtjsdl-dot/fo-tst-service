@@ -8,5 +8,9 @@ data class TatInfo(
 data class TestItemSimpleInfo(
     val tstCd: String,
     val tstNm: String,
-    val insuCd: String? = null
+    val insuCd: String? = null,
+    val tstDayweek: String? = null,
+    val tstTatday: Int? = null,
+    val isOpenGenome: Boolean = false,
+    val isOpenLabs: Boolean = false
 )

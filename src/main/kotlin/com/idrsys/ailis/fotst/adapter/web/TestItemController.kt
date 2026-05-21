@@ -53,6 +53,16 @@ class TestItemController(
         return testItemUseCase.getItemsSimplePage(searchParam, pageable, lang, frgnAcctYn)
     }
 
+    @GetMapping("/labs-simple")
+    @Operation(summary = "getLabsSimple", description = "GC녹십자의료재단 검사목록 간략 조회 (fo-ui)")
+    suspend fun getLabsSimple(
+        @ParameterObject @Parameter(hidden = true) searchParam: TestItemSearchParam,
+        @PageableDefault(page = 0, size = 15) pageable: Pageable,
+        @RequestHeader("fo-lang", defaultValue = "ko") lang: String,
+    ): Page<TestItemSimpleResponse> {
+        return testItemUseCase.getLabsSimplePage(searchParam, pageable, lang)
+    }
+
     @GetMapping("/cust-poss-simple")
     @Operation(summary = "getCustPossSimple", description = "고객별 허용 검사목록 간략 조회")
     suspend fun getCustPossSimple(

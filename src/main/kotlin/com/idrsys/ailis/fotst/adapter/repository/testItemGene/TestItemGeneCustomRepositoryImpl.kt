@@ -12,6 +12,7 @@ import com.idrsys.ailis.fotst.application.required.repository.testItemGene.TestI
 import com.idrsys.ailis.fotst.generated.jooq.tables.BbsGene.BBS_GENE
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItemGene.BTS_ITEM_GENE
+import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItemPortalOrg.BTS_ITEM_PORTAL_ORG
 import com.idrsys.ailis.fotst.generated.jooq.tables.GeneDisease.GENE_DISEASE
 import com.idrsys.ailis.fotst.generated.jooq.tables.GeneDiseaseRel.GENE_DISEASE_REL
 import kotlinx.coroutines.flow.Flow
@@ -101,9 +102,14 @@ class TestItemGeneCustomRepositoryImpl(
 
     override fun findTestsByGeneCd(geneCd: String): Flow<TestItemSimpleInfo> {
         val query = dslContext
-            .select(BTS_ITEM.TST_CD, BTS_ITEM.TST_NM, BTS_ITEM.INSU_CD)
+            .select(
+                BTS_ITEM.TST_CD, BTS_ITEM.TST_NM, BTS_ITEM.INSU_CD,
+                BTS_ITEM.TST_DAYWEEK, BTS_ITEM.TST_TATDAY,
+                BTS_ITEM_PORTAL_ORG.IS_OPEN_GENOME, BTS_ITEM_PORTAL_ORG.IS_OPEN_LABS
+            )
             .from(BTS_ITEM_GENE)
             .join(BTS_ITEM).on(BTS_ITEM_GENE.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BTS_ITEM_PORTAL_ORG).on(BTS_ITEM.TST_CD.eq(BTS_ITEM_PORTAL_ORG.TST_CD))
             .where(BTS_ITEM_GENE.GENE_CD.eq(geneCd))
             .orderBy(BTS_ITEM.TST_CD.asc())
 

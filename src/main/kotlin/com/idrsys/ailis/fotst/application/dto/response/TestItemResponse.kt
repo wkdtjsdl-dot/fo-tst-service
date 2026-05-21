@@ -44,7 +44,11 @@ data class TestItemResponse(
 data class TestItemSimpleResponse(
     val tstCd: String,
     val tstNm: String,
-    val insuCd: String? = null
+    val insuCd: String? = null,
+    val tstDayweek: String? = null,
+    val tstTatday: Int? = null,
+    val isOpenGenome: Boolean = false,
+    val isOpenLabs: Boolean = false
 )
 
 data class TestItemLogsResponse(

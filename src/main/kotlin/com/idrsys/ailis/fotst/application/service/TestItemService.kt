@@ -54,6 +54,18 @@ class TestItemService(
         return getItemsSimplePage(custSearchParam, pageable, lang, frgnAcctYn)
     }
 
+    override suspend fun getLabsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): Page<TestItemSimpleResponse> {
+        val labsTstCds = testItemRepository.findLabsTstCds()
+        if (labsTstCds.isEmpty()) return PageImpl(emptyList(), pageable, 0)
+        val resolved = salesServicePort.getTstCdsByLabsTstCds(labsTstCds)
+        val tstCds = resolved.mapNotNull { it.tstCd }.distinct()
+        if (tstCds.isEmpty()) return PageImpl(emptyList(), pageable, 0)
+        val total = testItemRepository.countSimpleItemsByTstCds(tstCds, searchParam, lang)
+        if (total == 0L) return PageImpl(emptyList(), pageable, 0)
+        val items = testItemRepository.findSimpleItemsByTstCds(tstCds, searchParam, pageable, lang)
+        return PageImpl(items.map(testItemMapper::toSimpleResponse), pageable, total)
+    }
+
     override fun autoCompleteItems(searchParam: TestItemAutoCompleteParam): Flow<TestItemSimpleResponse> {
         return testItemRepository.autoCompleteItems(searchParam)
     }

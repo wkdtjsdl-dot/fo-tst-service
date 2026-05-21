@@ -23,4 +23,5 @@ interface TestItemUseCase {
     fun getEssentialDocsByTest(tstCd: String): Flow<TestItemEssentialDocListResponse>
     fun getFoEssentialDocsByTest(tstCd: String): Flow<TestItemEssentialDocFoResponse>
     suspend fun getTestItemDetail(tstCd: String, lang: String): TestItemDetailResponse
+    suspend fun getLabsSimplePage(searchParam: TestItemSearchParam, pageable: Pageable, lang: String): Page<TestItemSimpleResponse>
 }

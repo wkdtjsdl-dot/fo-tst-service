@@ -32,6 +32,7 @@ import com.idrsys.ailis.fotst.generated.jooq.tables.BbsSpcm.BBS_SPCM
 import com.idrsys.ailis.fotst.generated.jooq.tables.BbsTstRef.BBS_TST_REF
 import com.idrsys.ailis.fotst.generated.jooq.tables.BbsTstReqDoc.BBS_TST_REQ_DOC
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItem.BTS_ITEM
+import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItemPortalOrg.BTS_ITEM_PORTAL_ORG
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItemEstlDoc.BTS_ITEM_ESTL_DOC
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsItemGene.BTS_ITEM_GENE
 import com.idrsys.ailis.fotst.generated.jooq.tables.BtsRefItem.BTS_REF_ITEM
@@ -140,7 +141,72 @@ class TestItemRepositoryImpl(
         val nameField = if (lang == "en") BTS_ITEM.TST_ENG_NM else BTS_ITEM.TST_NM
 
         val query = dslContext
-            .select(BTS_ITEM.TST_CD, nameField, BTS_ITEM.INSU_CD)
+            .select(
+                BTS_ITEM.TST_CD, nameField, BTS_ITEM.INSU_CD,
+                BTS_ITEM.TST_DAYWEEK, BTS_ITEM.TST_TATDAY,
+                BTS_ITEM_PORTAL_ORG.IS_OPEN_GENOME, BTS_ITEM_PORTAL_ORG.IS_OPEN_LABS
+            )
+            .from(BTS_ITEM)
+            .leftJoin(BTS_ITEM_PORTAL_ORG).on(BTS_ITEM.TST_CD.eq(BTS_ITEM_PORTAL_ORG.TST_CD))
+            .where(conditions)
+            .orderBy(BTS_ITEM.TST_CD.asc())
+            .let { applyPaging(it, pageable) }
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTestItemSimpleInfo(nameField.name) }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun findLabsTstCds(): List<String> {
+        val query = dslContext
+            .select(BTS_ITEM_PORTAL_ORG.LABS_TST_CD)
+            .from(BTS_ITEM_PORTAL_ORG)
+            .where(
+                BTS_ITEM_PORTAL_ORG.IS_OPEN_LABS.isTrue
+                    .and(BTS_ITEM_PORTAL_ORG.LABS_TST_CD.isNotNull)
+            )
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.get("labs_tst_cd", String::class.java)!! }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun countSimpleItemsByTstCds(tstCds: List<String>, searchParam: TestItemSearchParam, lang: String): Long {
+        if (tstCds.isEmpty()) return 0L
+        val conditions = buildLabsConditions(tstCds, searchParam, lang)
+        val countQuery = dslContext.selectCount().from(BTS_ITEM).where(conditions)
+
+        var sql = databaseClient.sql(countQuery.sql)
+        countQuery.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.get(0, Long::class.java) ?: 0L }
+            .one()
+            .awaitSingleOrNull() ?: 0L
+    }
+
+    override suspend fun findSimpleItemsByTstCds(tstCds: List<String>, searchParam: TestItemSearchParam, pageable: Pageable, lang: String): List<TestItemSimpleInfo> {
+        if (tstCds.isEmpty()) return emptyList()
+        val conditions = buildLabsConditions(tstCds, searchParam, lang)
+        val nameField = if (lang == "en") BTS_ITEM.TST_ENG_NM else BTS_ITEM.TST_NM
+
+        val query = dslContext
+            .select(
+                BTS_ITEM.TST_CD, nameField, BTS_ITEM.INSU_CD,
+                BTS_ITEM.TST_DAYWEEK, BTS_ITEM.TST_TATDAY,
+                DSL.`val`(false).`as`("is_open_genome"),
+                DSL.`val`(true).`as`("is_open_labs")
+            )
             .from(BTS_ITEM)
             .where(conditions)
             .orderBy(BTS_ITEM.TST_CD.asc())
@@ -154,6 +220,23 @@ class TestItemRepositoryImpl(
             .all()
             .asFlow()
             .toList()
+    }
+
+    private fun buildLabsConditions(tstCds: List<String>, searchParam: TestItemSearchParam, lang: String): List<Condition> {
+        val conds = mutableListOf<Condition>()
+        conds += BTS_ITEM.TST_CD.`in`(tstCds)
+        conds += BTS_ITEM.USE_YN.eq(true)
+        searchParam.tstLargeCateCd?.takeIf { it.isNotBlank() }?.let {
+            conds += BTS_ITEM.TST_LARGE_CATE_CD.eq(it)
+        }
+        searchParam.tstMediumCateCd?.takeIf { it.isNotBlank() }?.let {
+            conds += BTS_ITEM.TST_MEDIUM_CATE_CD.eq(it)
+        }
+        searchParam.keyword?.takeIf { it.isNotBlank() }?.let {
+            conds += if (lang == "en") BTS_ITEM.TST_ENG_NM.likeIgnoreCase("%$it%")
+                     else BTS_ITEM.TST_NM.likeIgnoreCase("%$it%")
+        }
+        return conds
     }
 
     private fun applyPaging(

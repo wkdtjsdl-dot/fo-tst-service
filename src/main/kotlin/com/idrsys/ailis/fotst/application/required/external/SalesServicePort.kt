@@ -59,4 +59,6 @@ interface SalesServicePort {
         custCd: String,
         tstCds: List<String>
     ): List<SalesCustTstCdResponse>?
+
+    suspend fun getTstCdsByLabsTstCds(labsTstCds: List<String>): List<SalesCustTstCdResponse>
 }

@@ -221,4 +221,20 @@ class SalesServiceClient(
             null
         }
     }
+
+    override suspend fun getTstCdsByLabsTstCds(labsTstCds: List<String>): List<SalesCustTstCdResponse> {
+        if (labsTstCds.isEmpty()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/cust-tst-cds/by-labs-tst-cds")
+                    labsTstCds.forEach { builder.queryParam("labsTstCds", it) }
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesCustTstCdResponse>>()
+        } catch (ex: Exception) {
+            emptyList()
+        }
+    }
 }
